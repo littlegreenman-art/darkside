@@ -1,7 +1,7 @@
 # DARKSIDE — Demo Level Design
 
 **Date:** 2026-09-11
-**Status:** Draft for review
+**Status:** Approved 2026-09-11. Amended with §10 decisions and art direction (§12).
 **Supersedes:** nothing. v1/v2/v3 stay as preserved prototypes.
 
 ---
@@ -54,14 +54,22 @@ This is the teachable thing, and it must be identical in every act:
 
 | Stage | Duration | What the player perceives |
 |---|---|---|
-| **Calm** | varies | Normal lighting. Torches steady. |
-| **Tell** | 1.5s (P1) → 0.6s (P3) | Torches flicker in a distinct triple-beat rhythm. A sub-bass swell rises. **The pools that will survive begin to brighten.** |
+| **Calm** | varies | Normal lighting. Strip lights steady, stars visible through the glass. |
+| **Stars go out** | +0.5s before tell | Patches of the starfield blacken as the Dark crosses the window. Earliest warning; window rooms only. |
+| **Tell** | 1.5s (P1) → 0.6s (P3) | Strip lights stutter in a distinct triple-beat rhythm. A sub-bass swell rises. **The pools that will survive begin to brighten.** |
 | **Surge** | 3–5s | Most lights die. Only the pre-brightened pools remain. Dark floor drains health. |
 | **Recovery** | 1.5s | Lights return — in the arena, in a *new configuration*. |
 
 The pre-brighten is the discovery. It is never explained in text. A first-time player
 panics and runs; a second-time player notices that one pool got warmer a beat before
 everything went out. That noticing *is* the skill the demo exists to teach.
+
+**The window is the earliest tell.** Any room with a viewport to space gets a fourth
+channel, and it fires *before* the other three: the stars blot out in patches as the
+Dark crosses the glass. Roughly half a second of warning that nothing else gives, it
+requires no UI and no explanation, and it rewards the specific behaviour we want —
+a player who learns to glance at the window is a player who has understood the game.
+Rooms without a window fall back to the three channels below.
 
 The tell is **redundantly encoded**, and this is a requirement rather than a nicety:
 the pre-brighten is the visual channel and the flicker rhythm plus sub-bass swell is
@@ -226,6 +234,14 @@ Per the reference art:
 The helmet is the lamp. That is the mechanical hook: the boss is itself a light
 source, and it controls when it can be seen.
 
+### The arena
+
+A wide chamber with one wall entirely of glass, looking out on the starfield. The
+starlight is a light source the Dark cannot switch off — it can only *stand in front
+of it*. So the window is simultaneously the safest ground in the room, the earliest
+tell (the stars blot out as it crosses), and the place the boss will eventually come
+to block. Late in the fight, the silhouette against the stars is how you find it.
+
 ### Core loop
 
 The arena is the boss mechanic. The creature does not chase.
@@ -308,7 +324,22 @@ matters).
 
 **New:** the **dash** — short burst, i-frames, ~1.2s cooldown, two charges. Granted
 with the gauntlet in Act 1 and taught immediately. It is the mobility verb the boss
-requires, and the obvious future upgrade axis.
+requires; without it, positioning under a 0.6s tell in Phase 3 is not reasonable.
+
+### Killing the boss
+
+The ending currently gives the player nothing, which is a waste of the only moment in
+the demo that has earned a reward. Two drops, both at the kill:
+
+- **The Supershot.** A single charged shot, held in reserve, that pierces everything in
+  a line. One charge, no refill. It exists to be carried out of the demo unspent — the
+  player leaves holding something.
+- **The Phase Dash.** The dash now carries you *through* darkness without taking
+  attrition. Thematically exact: you beat the thing the Dark had learned the shape of,
+  and you leave slightly shaped by it. Mechanically it is the Pseudoregalia beat —
+  movement ability as reward — and it is the hook into a second level without having
+  to build one. In this demo it has nowhere to be used, and that is the point: it is
+  a promise, not a tool.
 
 ---
 
@@ -383,28 +414,57 @@ demo, the later ones are polish:
 3. **Cut second:** boss Phase 3 → ship with two phases.
 4. **Cut third:** the beat generator's content pools → a single fixed composition per
    beat type.
+5. **Reduce, do not cut, the reskin.** The hull-plate wall texture and the arena window
+   are required — the first is what makes the boss read as crew, the second is a
+   mechanic. Corridor windows can drop to one per beat, or to the `SURGE` beats only.
 
 Never cut: the harmless Act 1 surge. It is three seconds long and it is the entire
 reason the boss works.
 
 ---
 
-## 10. Open decisions
+## 10. Decisions (resolved 2026-09-11)
 
-These are my recommendations, made so the spec is complete. Overrule any of them.
-
-1. **Player starts unarmed.** Recommended yes — it is what buys the item-get moment.
-2. **Dash is granted in Act 1**, not earned as a relic. Recommended — the boss needs it.
-3. **Route B scope.** Recommended: three hand-placed chambers, and accept the stub if
-   it slips. Flagged in §5.
-4. **Dark damage is attrition, not instant death.** Recommended — crossing the dark
-   briefly should be a legitimate, costly choice, not a fail state.
-5. **Overdrive works in the boss fight.** Recommended yes.
-6. **Folder is `demo/`;** v1/v2/v3 stay untouched as reference prototypes.
+1. **Player starts unarmed.** Yes.
+2. **Dash granted in Act 1.** Yes — and the boss drops a *dash upgrade*, not the dash.
+   See §7, "Killing the boss".
+3. **Route B scope.** Three hand-placed chambers; stub fallback accepted if it slips.
+4. **Dark damage is attrition, not instant death.** Yes — 12/s ramping to 20.
+5. **Overdrive works in the boss fight.** Yes. Plus the Supershot as a kill reward.
+6. **Folder is `demo/`.** v1/v2/v3 archived to `prototypes/`, still playable from the
+   launcher. They are also in git history, so nothing is lost by moving them.
 
 ---
 
-## 11. Not in this spec
+## 11. Art direction — a derelict station
+
+The current build is tonally confused: rusted pipes and industrial light fixtures
+*and* medieval wall torches *and* a Georgia serif wordmark. It is half dungeon and
+half spacecraft and commits to neither.
+
+**It is a dead ship.** Committing to that resolves the confusion, costs no more than a
+half-measure would (the wall textures are being rewritten either way), and — the real
+reason — it is what makes the boss art make sense. That thing is wearing a containment
+suit with stencilled markings. It reads as *crew*.
+
+| Now | Becomes |
+|---|---|
+| Grungy teal masonry | Riveted hull plate, panel seams, stencilled bay numbers, scorch |
+| Wall torches | Failing emergency strip lights; sodium-orange, stuttering |
+| Cyan ceiling fixtures | Recessed housings behind cracked diffusers |
+| Rusted pipes | Conduit runs, cable looms, exposed bundles where plate has torn away |
+| "Catacombs", Georgia serif | Station designation; the serif stays only on the wordmark |
+
+**The window** is the centrepiece and the reason this section exists. Long viewports
+set into one wall, opening onto a starfield and the limb of whatever the station
+orbits. Mechanically it is a light source, a tell channel (§2), and the only thing in
+the demo that suggests a world outside the corridor. The arena gets the largest one:
+a full wall of glass, and the fight happens in the light coming through it.
+
+Keep the existing palette relationships — cold key light, warm accent, heavy fog —
+so the mood survives the reskin. The catacomb was atmospheric; it just wasn't a place.
+
+## 12. Not in this spec
 
 Deliberately excluded as premature: multiple levels, a hub, narrative text, save
 progression beyond a best-time, enemy variety beyond the three existing types, and
