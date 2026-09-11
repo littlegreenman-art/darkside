@@ -265,7 +265,10 @@ function updateWeapon(dt){
   weapon.rotation.set(-0.04 + wpn.recoil*0.24, 0.10, 0.02 + rollZ);
 
   // The orb is the ammo gauge: bright and hot when charged, dead when empty.
-  const charge = game.ammo === 0 ? 0 : 0.45 + 0.55*(game.ammo/T.magSize);
+  // Fix round 2: use game.stat.magSize, not the flat T.magSize — with Deep
+  // Well raising magazine size, the flat denominator pegged the gauge at
+  // full brightness before the magazine actually was.
+  const charge = game.ammo === 0 ? 0 : 0.45 + 0.55*(game.ammo/game.stat.magSize);
   const heat = Math.min(1, charge + wpn.recoil);
   weapon.userData.orbMat.color.setRGB(0.4 + heat*0.5, 0.85*heat + 0.1, 0.9*heat + 0.1);
   weapon.userData.halo.material.opacity = 0.06 + heat*0.16;

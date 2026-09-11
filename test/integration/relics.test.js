@@ -53,5 +53,30 @@ module.exports = {
         'a piercing bolt did not damage the second enemy: ' + JSON.stringify(result));
       assert.deepStrictEqual(p.errors(), [], 'console errors while testing pierce');
     } finally { p.close(); }
+  },
+
+  // Fix round 2: a Grave Ward build at full health collecting a health orb
+  // must stay at game.stat.maxHealth, not drop to a flat 100 — the bug the
+  // reviewer caught was `Math.min(100, health+25)` actively REDUCING health
+  // for a build whose max was already above 100.
+  'a health pickup caps at game.stat.maxHealth, not a flat 100': async () => {
+    const p = await launch(gameUrl());
+    try {
+      await p.eval(`document.getElementById('startButton').click()`);
+      await p.sleep(600);
+      const result = await p.eval(`(function(){
+        applyPerk('bulwark');               // maxHealth 100 -> 125
+        game.health = game.stat.maxHealth;  // full health, above the old flat cap
+        const before = game.health;
+        const pk = new Pickup(0, 0, 'health');
+        pk.collect();
+        return { maxHealth: game.stat.maxHealth, before, after: game.health };
+      })()`);
+      assert.strictEqual(result.maxHealth, 125, 'expected one bulwark to raise maxHealth to 125: ' + JSON.stringify(result));
+      assert.strictEqual(result.before, 125, 'expected full health to equal maxHealth before collecting: ' + JSON.stringify(result));
+      assert.strictEqual(result.after, result.maxHealth,
+        'a health pickup at full health must not change health, let alone lower it: ' + JSON.stringify(result));
+      assert.deepStrictEqual(p.errors(), [], 'console errors while testing the health pickup cap');
+    } finally { p.close(); }
   }
 };

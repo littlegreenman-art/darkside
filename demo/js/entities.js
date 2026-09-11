@@ -497,7 +497,11 @@ class Pickup {
       Sound.pickupAmmo();
       showPopup('+40 CHARGE', this.mesh.position, '#FFD700');
     } else {
-      game.health = Math.min(100, game.health + 25);
+      // Fix round 2: cap against game.stat.maxHealth, not a flat 100 — with
+      // Grave Ward raising max health above 100, the old flat cap meant a
+      // health pickup could actively REDUCE health (min(100, 125) == 100).
+      // The +25 amount itself is unchanged; only the cap was wrong.
+      game.health = Math.min(game.stat.maxHealth, game.health + 25);
       Sound.pickupHealth();
       showPopup('+25 VITALITY', this.mesh.position, '#5dffa0');
     }
