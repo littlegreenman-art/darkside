@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DARKSIDE — Overdrive</title>
+<style>
+:root{
+  --gold:#ff3ba7; --gold-dim:#a3246b; --cyan:#2bf5ff; --blood:#c2005e;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{overflow:hidden;background:#000;font-family:Georgia,'Times New Roman',serif;color:#ddd;-webkit-font-smoothing:antialiased}
+canvas#gameCanvas{display:block;cursor:none}
+
+/* ---------- damage / effect overlays ---------- */
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:50;
+  box-shadow:inset 0 0 180px 40px rgba(0,0,0,.85);}
+#damageFlash{position:fixed;inset:0;pointer-events:none;z-index:51;opacity:0;
+  background:radial-gradient(ellipse at center,rgba(139,0,0,0) 35%,rgba(190,0,0,.85) 100%);
+  transition:opacity .22s ease-out}
+#lowHealth{position:fixed;inset:0;pointer-events:none;z-index:52;opacity:0;
+  background:radial-gradient(ellipse at center,rgba(120,0,0,0) 40%,rgba(160,0,0,.5) 100%)}
+#lowHealth.on{animation:pulseRed 1.1s ease-in-out infinite}
+@keyframes pulseRed{0%,100%{opacity:.15}50%{opacity:.55}}
+#flashbang{position:fixed;inset:0;pointer-events:none;z-index:53;opacity:0;background:#bffbff;
+  transition:opacity .18s ease-out}
+
+/* ---------- crosshair ---------- */
+#crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;
+  pointer-events:none;z-index:60;transition:transform .06s ease-out}
+#crosshair .arm{position:absolute;background:var(--cyan);box-shadow:0 0 6px var(--cyan);opacity:.85}
+#crosshair .v{left:50%;width:2px;height:9px;transform:translateX(-50%)}
+#crosshair .h{top:50%;height:2px;width:9px;transform:translateY(-50%)}
+#crosshair .t{top:0}#crosshair .b{bottom:0}#crosshair .l{left:0}#crosshair .r{right:0}
+#crosshair .dot{position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px 0 0 -1px;
+  background:var(--cyan);box-shadow:0 0 5px var(--cyan);opacity:.6}
+#hitmarker{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) rotate(45deg);
+  width:22px;height:22px;z-index:61;pointer-events:none;opacity:0}
+#hitmarker div{position:absolute;background:#fff;box-shadow:0 0 8px #fff}
+#hitmarker .a{left:50%;top:0;width:2px;height:7px;margin-left:-1px}
+#hitmarker .b{left:50%;bottom:0;width:2px;height:7px;margin-left:-1px}
+#hitmarker .c{top:50%;left:0;height:2px;width:7px;margin-top:-1px}
+#hitmarker .d{top:50%;right:0;height:2px;width:7px;margin-top:-1px}
+#hitmarker.show{animation:hm .18s ease-out}
+#hitmarker.kill div{background:#ff4444;box-shadow:0 0 10px #ff2222}
+#hitmarker.kill{animation:hmk .3s ease-out}
+@keyframes hm{0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(.6)}
+              100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(1.25)}}
+@keyframes hmk{0%{opacity:1;transform:translate(-50%,-50%) rotate(45deg) scale(.7)}
+              100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(1.9)}}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;opacity:.93;
+  z-index:70;pointer-events:none;transition:opacity .3s}
+.dial{position:relative;width:68px;height:68px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,rgba(58,38,22,.92),rgba(16,9,5,.96));
+  border:3px solid var(--gold-dim);
+  box-shadow:0 0 18px rgba(139,105,20,.35),inset 0 0 16px rgba(0,0,0,.9);
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial::before{content:'';position:absolute;inset:-5px;border:2px solid rgba(139,105,20,.25);border-radius:50%}
+.dial-label{font-size:7.5px;color:var(--gold-dim);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:2px}
+.dial-value{font-size:17px; font-weight:bold;color:#FFD700;text-shadow:0 0 10px rgba(255,215,0,.75);line-height:1}
+.dial-value.sm{font-size:11.5px}
+.dial .arc{position:absolute;inset:-3px;border-radius:50%;pointer-events:none}
+#healthDial.hurt{animation:dialHurt .3s ease-out}
+@keyframes dialHurt{0%{transform:scale(1.14)}100%{transform:scale(1)}}
+#ammoDial.empty .dial-value{color:#ff5555;text-shadow:0 0 10px #ff0000;animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+
+#reloadBar{position:fixed;left:50%;top:calc(50% + 46px);transform:translateX(-50%);
+  width:120px;height:4px;background:rgba(0,0,0,.6);border:1px solid rgba(201,162,39,.5);
+  z-index:62;display:none}
+#reloadBar i{display:block;height:100%;width:0;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+
+/* ---------- toasts / killfeed ---------- */
+#toasts{position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:72;pointer-events:none;
+  text-align:center;width:max-content}
+.toast{font-size:22px;letter-spacing:4px;text-transform:uppercase;color:var(--gold);
+  text-shadow:0 0 14px rgba(201,162,39,.9);opacity:0;animation:toast 2.2s ease-out forwards;margin-bottom:6px}
+.toast.warn{color:#ff6b3d;text-shadow:0 0 14px rgba(255,80,0,.9)}
+.toast.good{color:#5dffa0;text-shadow:0 0 14px rgba(80,255,160,.9)}
+@keyframes toast{0%{opacity:0;transform:translateY(14px) scale(.94)}
+  15%{opacity:1;transform:translateY(0) scale(1)}
+  70%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+
+#popups{position:fixed;inset:0;z-index:71;pointer-events:none}
+.pop{position:absolute;font-size:17px;font-weight:bold;color:#FFD700;text-shadow:0 0 8px rgba(0,0,0,.9);
+  animation:pop 1s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:translateY(0) scale(.8)}
+  20%{opacity:1;transform:translateY(-8px) scale(1.05)}100%{opacity:0;transform:translateY(-46px) scale(1)}}
+
+/* ---------- screens ---------- */
+.screen{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;text-align:center;
+  background:linear-gradient(180deg,rgba(0,0,0,.94) 0%,rgba(18,0,0,.96) 100%)}
+.screen.hidden{display:none}
+.screen h1{color:#8B0000;font-size:clamp(46px,9vw,86px);letter-spacing:10px;margin-bottom:4px;
+  text-shadow:0 0 22px #ff0000,0 0 46px rgba(255,0,0,.6)}
+.screen .sub{color:var(--gold);font-size:20px;letter-spacing:6px;margin-bottom:28px;
+  text-shadow:0 0 10px rgba(201,162,39,.8)}
+.screen .ctrls{color:#7fe9e9;font-size:15px;line-height:2;letter-spacing:1px}
+.screen .ctrls b{color:#fff;background:rgba(0,255,255,.1);border:1px solid rgba(0,255,255,.35);
+  padding:1px 8px;border-radius:3px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.screen .legend{margin-top:20px;color:#aaa;font-size:14px;line-height:1.9}
+.btn{margin-top:30px;padding:16px 44px;font-size:24px;font-family:Georgia,serif;font-weight:bold;
+  background:linear-gradient(145deg,#8B0000,#4a0000);color:#FFD700;border:3px solid var(--gold-dim);
+  cursor:pointer;letter-spacing:3px;box-shadow:0 0 26px rgba(139,0,0,.7);transition:.2s}
+.btn:hover{background:linear-gradient(145deg,#b00000,#7a0000);box-shadow:0 0 42px rgba(255,0,0,.85);transform:scale(1.04)}
+.btn.small{font-size:16px;padding:10px 26px;margin-top:18px;letter-spacing:2px}
+
+#gameOver h1{font-size:clamp(40px,8vw,74px)}
+.statgrid{display:grid;grid-template-columns:auto auto;gap:6px 30px;margin-top:22px;font-size:19px}
+.statgrid .k{color:#888;text-align:right;letter-spacing:2px;font-size:14px;text-transform:uppercase}
+.statgrid .v{color:#FFD700;text-align:left;font-weight:bold}
+#newBest{color:#5dffa0;font-size:16px;letter-spacing:4px;margin-top:14px;height:20px}
+
+#pause{background:rgba(0,0,0,.82)}
+#pause h1{color:var(--cyan);font-size:52px;letter-spacing:14px;text-shadow:0 0 26px var(--cyan)}
+
+/* ---------- audio toggle ---------- */
+#audioBtn{position:fixed;top:14px;right:16px;z-index:210;background:rgba(0,0,0,.55);
+  border:1px solid rgba(201,162,39,.45);color:var(--gold);font-size:12px;letter-spacing:2px;
+  padding:7px 12px;cursor:pointer;font-family:ui-monospace,Menlo,monospace;border-radius:3px}
+#audioBtn:hover{border-color:var(--gold);color:#FFD700}
+#topLeft{position:fixed;top:14px;left:16px;z-index:70;font-family:ui-monospace,Menlo,monospace;
+  font-size:11px;color:rgba(201,162,39,.55);letter-spacing:2px;pointer-events:none}
+#fps{color:rgba(43,245,255,.4)}
+
+/* ---------- v2 arcade HUD ---------- */
+#comboBox{position:fixed;right:26px;top:50%;transform:translateY(-50%);z-index:70;text-align:right;
+  pointer-events:none;opacity:0;transition:opacity .25s}
+#comboMult{font-size:34px;font-weight:bold;color:#ff3ba7;line-height:1;
+  text-shadow:0 0 16px rgba(255,59,167,.9);transition:font-size .12s ease-out}
+#comboCount{font-size:12px;letter-spacing:3px;color:#ffb3dd;margin-top:2px}
+#comboBar{width:120px;height:3px;background:rgba(255,255,255,.12);margin-top:6px;margin-left:auto}
+#comboBar i{display:block;height:100%;background:#ff3ba7;box-shadow:0 0 8px #ff3ba7;
+  transition:width .08s linear}
+
+#rankBox{position:fixed;right:26px;top:calc(50% - 96px);z-index:70;
+  text-align:right;pointer-events:none}
+#rankBox .rl{font-size:10px;letter-spacing:4px;color:rgba(255,255,255,.45);margin-bottom:2px}
+#rank{font-size:48px;font-weight:bold;line-height:1;font-family:Georgia,serif;transition:.3s}
+#rank.r0{color:#b6c0c2;text-shadow:0 0 10px rgba(182,192,194,.45)}
+#rank.r1{color:#63d2ff;text-shadow:0 0 12px rgba(99,210,255,.7)}
+#rank.r2{color:#5dffa0;text-shadow:0 0 14px rgba(93,255,160,.8)}
+#rank.r3{color:#ffd84d;text-shadow:0 0 16px rgba(255,216,77,.9)}
+#rank.r4{color:#ff8a3d;text-shadow:0 0 20px rgba(255,138,61,1)}
+#rank.r5{color:#ff3ba7;text-shadow:0 0 24px rgba(255,59,167,1);animation:rankPulse .8s ease-in-out infinite}
+@keyframes rankPulse{50%{transform:scale(1.1)}}
+
+#odBar{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:210px;height:8px;
+  background:rgba(0,0,0,.55);border:1px solid rgba(255,59,167,.45);z-index:70;pointer-events:none}
+#odBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7a1a4d,#ff3ba7);
+  transition:width .12s linear}
+/* Label above the bar, never on top of the fill — it was grey-on-grey when
+   empty and grey-on-bright-cyan when full, i.e. unreadable in both states. */
+#odBar span{position:absolute;left:0;right:0;top:-14px;text-align:center;font-size:9px;
+  letter-spacing:4px;color:rgba(255,179,221,.75);font-family:ui-monospace,Menlo,monospace;
+  text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#odBar.ready{border-color:#ff3ba7;box-shadow:0 0 18px rgba(255,59,167,.8);animation:odReady .7s ease-in-out infinite}
+#odBar.ready span{color:#ff3ba7}
+@keyframes odReady{50%{box-shadow:0 0 32px rgba(255,59,167,1)}}
+#odBar.active{border-color:#2bf5ff;box-shadow:0 0 22px rgba(43,245,255,.9)}
+#odBar.active i{background:linear-gradient(90deg,#2bf5ff,#ffffff)}
+
+/* Whole-screen treatment while OVERDRIVE is live. */
+body.od #vignette{box-shadow:inset 0 0 200px 50px rgba(60,0,40,.9)}
+body.od::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:54;
+  background:linear-gradient(180deg,rgba(255,59,167,.09),rgba(43,245,255,.06));
+  animation:odScan 1.6s linear infinite}
+@keyframes odScan{0%{opacity:.5}50%{opacity:.9}100%{opacity:.5}}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="vignette"></div>
+<div id="damageFlash"></div>
+<div id="lowHealth"></div>
+<div id="flashbang"></div>
+
+<div id="crosshair">
+  <div class="arm v t"></div><div class="arm v b"></div>
+  <div class="arm h l"></div><div class="arm h r"></div>
+  <div class="dot"></div>
+</div>
+<div id="hitmarker"><div class="a"></div><div class="b"></div><div class="c"></div><div class="d"></div></div>
+<div id="reloadBar"><i id="reloadFill"></i></div>
+
+<div id="popups"></div>
+<div id="toasts"></div>
+
+<div id="topLeft">DARKSIDE v2 · OVERDRIVE &nbsp; <span id="fps"></span></div>
+<button id="audioBtn">🔊 AUDIO ON</button>
+
+<div id="comboBox">
+  <div id="comboMult">x1</div>
+  <div id="comboCount">0 CHAIN</div>
+  <div id="comboBar"><i id="comboFill"></i></div>
+</div>
+<div id="rankBox"><div class="rl">RANK</div><div id="rank" class="r0">D</div></div>
+<div id="odBar"><i id="odFill"></i><span>OVERDRIVE &nbsp;·&nbsp; Q</span></div>
+
+<div id="hud">
+  <div class="dial" id="healthDial"><div class="dial-label">Vitality</div><div class="dial-value" id="health">100</div></div>
+  <div class="dial" id="ammoDial"><div class="dial-label">Charge</div><div class="dial-value sm" id="ammo">50/200</div></div>
+  <div class="dial"><div class="dial-label">Depth</div><div class="dial-value sm" id="distance">0m</div></div>
+  <div class="dial"><div class="dial-label">Score</div><div class="dial-value" id="score">0</div></div>
+</div>
+
+<div class="screen" id="startScreen">
+  <h1>DARKSIDE</h1>
+  <div class="sub">SCORE ATTACK</div>
+  <div class="ctrls">
+    <div style="color:#ffd27f;margin-bottom:6px">You run forward automatically. You cannot stop, and you cannot turn back.</div>
+    <div><b>A</b> <b>D</b> strafe &nbsp;·&nbsp; <b>MOUSE</b> aim &nbsp;·&nbsp; <b>CLICK</b> fire</div>
+    <div><b>SPACE</b> jump &nbsp;·&nbsp; <b>SHIFT</b> sprint &nbsp;·&nbsp; <b>R</b> reload &nbsp;·&nbsp; <b>ESC</b> pause</div>
+    <div><b>Q</b> OVERDRIVE — slow the world, fire free, chain everything</div>
+  </div>
+  <div class="legend">
+    <div>Chain kills within 3 seconds to climb to <b style="color:#ff3ba7">x8</b> and rank <b style="color:#ff3ba7">SS</b>.</div>
+    <div>💛 Gold orb — charge cells &nbsp;&nbsp; 💚 Green orb — vitality</div>
+    <div style="color:#ff6b3d">They pounce when close. Anything that reaches you takes a bite.</div>
+  </div>
+  <button class="btn" id="startButton">ENTER THE DARKSIDE</button>
+</div>
+
+<div class="screen hidden" id="pause">
+  <h1>PAUSED</h1>
+  <div class="ctrls" style="margin-top:18px"><div>Click anywhere or press <b>ESC</b> to resume</div></div>
+  <button class="btn small" id="quitButton">ABANDON RUN</button>
+</div>
+
+<div class="screen hidden" id="gameOver">
+  <h1>YOU DIED</h1>
+  <div class="statgrid">
+    <div class="k">Score</div><div class="v" id="finalScore">0</div>
+    <div class="k">Depth</div><div class="v" id="finalDistance">0m</div>
+    <div class="k">Kills</div><div class="v" id="finalKills">0</div>
+    <div class="k">Accuracy</div><div class="v" id="finalAcc">0%</div>
+    <div class="k">Best Chain</div><div class="v" id="finalChain">0</div>
+    <div class="k">Rank</div><div class="v" id="finalRank">D</div>
+    <div class="k">Best Score</div><div class="v" id="bestScore">0</div>
+  </div>
+  <div id="newBest"></div>
+  <button class="btn" id="retryButton">DESCEND AGAIN</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* ============================================================================
+   DARKSIDE — Remastered  (v1)
+   A faithful remaster of the original Infinite Catacombs runner-shooter.
+   Everything the original did, but framerate-independent, audible, and juicy.
+   ========================================================================== */
+
+/* ----------------------------------------------------------------------------
+   1. TUNING — every gameplay number lives here, in units-per-SECOND.
+   The original ran in units-per-FRAME, which made it play ~2.4x faster on a
+   144Hz monitor than on a 60Hz one. Everything below is now time-based.
+---------------------------------------------------------------------------- */
+const T = {
+  eyeHeight:      1.6,
+  runSpeed:       7.4,
+  runSpeedMax:    15.5,
+  runSpeedRamp:   0.7,    // added per 100m
+  sprintMul:      1.45,
+  strafeSpeed:    7.2,
+  strafeAccel:    40,     // smoothing, higher = snappier
+  jumpVelocity:   9.0,    // was 0.15/frame
+  gravity:        -26.0,  // was -0.008/frame^2
+  jumpCeiling:    1.25,
+
+  fireCooldown:   0.105,
+  bulletSpeed:    62,
+  bulletLife:     1.6,    // seconds
+  // Hit volume is a capsule, not one fat sphere: tight horizontally, where the
+  // player is actually aiming, and forgiving vertically, where a low-slung body
+  // genuinely spans most of a metre. See Bullet.update().
+  hitRadiusXZ:    0.30,
+  hitRadiusY:     0.62,
+  hitYOffset:     0.15,
+  magSize:        60,
+  reloadTime:     0.9,
+
+  // Contact is a single decisive strike, not a drain. In an auto-runner the
+  // player can never back away, so a damage-over-time grapple has no
+  // counterplay: it just spirals. One readable hit per creature instead.
+  iFrameTime:     0.30,   // grace between damage events
+  backstabDamage: 6,      // what it costs to let one slip wide past you
+  lungeRange:     5.0,    // where a creature commits to its pounce
+  lungeBoost:     2.1,
+
+  spawnEvery:     8,      // meters between spawn checks
+  hallWidth:      10,
+  hallHeight:     5,
+  segLength:      10,
+  segCount:       12,
+};
+
+const ENEMY_TYPES = {
+  crawler: { hp:3,  speed:4.2, score:100, scale:1.00, body:0x3d7a4d, head:0x4e8f5d, eye:0xffff00, strike:11 },
+  brute:   { hp:9,  speed:2.3, score:260, scale:1.55, body:0x7d3a36, head:0x8f4a44, eye:0xff3300, strike:24 },
+  // Ranged. Hangs back and forces you to move instead of standing and clicking.
+  spitter: { hp:4,  speed:3.0, score:190, scale:0.9,  body:0x673d7d, head:0x8552a0, eye:0xff44ff, strike:9,
+             ranged:true, standoff:15, fireEvery:1.9 },
+};
+
+/* ----------------------------------------------------------------------------
+   2. AUDIO — a fully procedural Web Audio engine.
+   No sample files: every sound is synthesised at runtime, so the game stays a
+   single self-contained HTML file that works straight off the desktop.
+---------------------------------------------------------------------------- */
+const Sound = {
+  ctx:null, master:null, sfx:null, music:null, noise:null,
+  enabled:true, started:false, _musicNodes:[], _schedTimer:null, _nextBeat:0, _intensity:0,
+
+  init(){
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { this.enabled = false; return; }
+    this.ctx = new AC();
+
+    // A gentle limiter so a dozen simultaneous zaps never clip.
+    const comp = this.ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 24;
+    comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.2;
+    comp.connect(this.ctx.destination);
+
+    this.master = this.ctx.createGain(); this.master.gain.value = 0.85;
+    this.master.connect(comp);
+
+    this.sfx   = this.ctx.createGain(); this.sfx.gain.value   = 0.9;  this.sfx.connect(this.master);
+    this.music = this.ctx.createGain(); this.music.gain.value = 0.34; this.music.connect(this.master);
+
+    // Reusable white-noise buffer — the backbone of every percussive sound.
+    const len = this.ctx.sampleRate * 2;
+    this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = this.noise.getChannelData(0);
+    for (let i=0;i<len;i++) d[i] = Math.random()*2-1;
+  },
+
+  resume(){ if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  get t(){ return this.ctx.currentTime; },
+  ok(){ return this.enabled && this.ctx; },
+
+  /* --- primitives ------------------------------------------------------- */
+  // A pitched oscillator with an exponential amplitude envelope.
+  tone(type, f0, f1, dur, gain, delay, dest){
+    if (!this.ok()) return;
+    const t0 = this.t + (delay||0);
+    const o = this.ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t0);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1,f1), t0+dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0+Math.min(0.012,dur*0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    o.connect(g); g.connect(dest || this.sfx);
+    o.start(t0); o.stop(t0+dur+0.02);
+    return o;
+  },
+  // A filtered burst of noise — used for impacts, steps, whooshes.
+  burst(dur, gain, filterType, f0, f1, q, delay, dest){
+    if (!this.ok()) return;
+    const t0 = this.t + (delay||0);
+    const s = this.ctx.createBufferSource(); s.buffer = this.noise;
+    s.playbackRate.value = 0.8 + Math.random()*0.4;
+    const f = this.ctx.createBiquadFilter();
+    f.type = filterType; f.Q.value = q||1;
+    f.frequency.setValueAtTime(f0, t0);
+    if (f1 && f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(20,f1), t0+dur);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    s.connect(f); f.connect(g); g.connect(dest || this.sfx);
+    s.start(t0); s.stop(t0+dur+0.02);
+  },
+
+  /* --- the sound library ------------------------------------------------ */
+  shoot(){
+    if (!this.ok()) return;
+    // Electric discharge: a fast downward saw sweep + a crackling top end.
+    this.tone('sawtooth', 1400, 180, 0.14, 0.20);
+    this.tone('square',    900, 120, 0.10, 0.10);
+    this.burst(0.09, 0.30, 'highpass', 2400, 900, 1);
+    this.tone('sine',      160,  48, 0.20, 0.22); // body / thump
+  },
+  dryFire(){
+    this.burst(0.03, 0.22, 'highpass', 3500, 2000, 2);
+    this.tone('square', 260, 180, 0.04, 0.05, 0.05);
+  },
+  impact(){
+    this.burst(0.07, 0.28, 'bandpass', 1500, 600, 2.2);
+    this.tone('sine', 220, 70, 0.11, 0.18);
+  },
+  kill(big){
+    const s = big ? 1.5 : 1;
+    this.burst(0.30*s, 0.34, 'lowpass', 1800, 160, 1);
+    this.tone('sawtooth', 300/s, 55, 0.34*s, 0.22);
+    this.tone('square',   180/s, 40, 0.26*s, 0.12, 0.02);
+    if (big) this.tone('sine', 90, 32, 0.6, 0.3, 0.03);
+  },
+  hurt(){
+    this.tone('square', 190, 62, 0.26, 0.26);
+    this.burst(0.20, 0.22, 'lowpass', 900, 200, 1);
+    this.tone('sawtooth', 70, 40, 0.4, 0.14, 0.02);
+  },
+  reload(){
+    // Three mechanical clicks + a metallic ring on seat.
+    this.burst(0.035, 0.26, 'highpass', 2600, 1400, 2, 0.00);
+    this.burst(0.030, 0.20, 'highpass', 2000, 1100, 2, 0.34);
+    this.burst(0.045, 0.30, 'highpass', 3000, 1200, 2, 0.86);
+    this.tone('triangle', 1180, 760, 0.20, 0.10, 0.88);
+    this.tone('sine',      420, 300, 0.16, 0.07, 0.88);
+  },
+  pickupAmmo(){
+    this.tone('square', 680,  700, 0.07, 0.14);
+    this.tone('square', 1020,1040, 0.11, 0.13, 0.07);
+  },
+  pickupHealth(){
+    [523.25, 659.25, 783.99].forEach((f,i)=> this.tone('triangle', f, f, 0.16, 0.13, i*0.06));
+  },
+  jump(){ this.burst(0.14, 0.10, 'bandpass', 700, 1600, 1.4); this.tone('sine', 260, 420, 0.10, 0.07); },
+  land(){ this.burst(0.10, 0.20, 'lowpass', 600, 140, 1); this.tone('sine', 120, 55, 0.12, 0.16); },
+  // A narrow bandpass on white noise throws away most of the energy, so the
+  // gain here has to be far higher than it looks to sit under the gunfire.
+  step(){ this.burst(0.06, 0.42 + Math.random()*0.12, 'bandpass', 360+Math.random()*240, 170, 1.1); },
+  milestone(){
+    // FM-ish bell, a reward chime with weight behind it.
+    [0,0.09,0.18].forEach((d,i)=>{
+      this.tone('sine', 880*Math.pow(1.5,i), 880*Math.pow(1.5,i), 0.5, 0.10, d);
+      this.tone('triangle', 440*Math.pow(1.5,i), 440*Math.pow(1.5,i), 0.6, 0.07, d);
+    });
+  },
+  heartbeat(){ this.tone('sine', 62, 40, 0.16, 0.30); this.tone('sine', 58, 36, 0.13, 0.20, 0.20); },
+  death(){
+    this.stopMusic();
+    this.tone('sawtooth', 320, 30, 1.6, 0.28);
+    this.tone('sine',     160, 22, 2.0, 0.22, 0.05);
+    this.burst(1.4, 0.24, 'lowpass', 1400, 90, 1, 0.02);
+  },
+  uiClick(){ this.tone('square', 520, 760, 0.07, 0.12); this.burst(0.04,0.12,'highpass',2600,1600,1.5); },
+
+  /* --- v2 arcade layer --- */
+  // Each multiplier step is a semitone higher: the chain literally rises.
+  chainUp(mult){
+    const f = 440 * Math.pow(2, Math.min(mult,10)/12);
+    this.tone('square',   f, f*1.5, 0.12, 0.13);
+    this.tone('triangle', f*2, f*3, 0.16, 0.08, 0.03);
+  },
+  chainDrop(){
+    this.tone('sawtooth', 400, 110, 0.30, 0.16);
+    this.burst(0.22, 0.12, 'lowpass', 1200, 200, 1);
+  },
+  rankUp(){
+    // Each note must HOLD its pitch: passing 0 as the end frequency makes
+    // tone() ramp it down to 1 Hz, turning the fanfare into a descending buzz.
+    [0, 0.07, 0.14, 0.21].forEach((d, i) => {
+      const f = 523.25 * Math.pow(1.26, i);
+      this.tone('square',   f,   f,   0.16, 0.15, d);
+      this.tone('triangle', f*2, f*2, 0.20, 0.09, d);
+    });
+    this.tone('sine', 130, 130, 0.5, 0.18, 0.21);
+  },
+  spit(){
+    this.tone('sawtooth', 700, 240, 0.16, 0.12);
+    this.burst(0.14, 0.14, 'bandpass', 1800, 700, 3);
+  },
+  overdrive(){
+    // A rising sweep + a sub drop: the classic "everything just changed" cue.
+    this.tone('sawtooth', 120, 1800, 0.55, 0.22);
+    this.tone('square',    60,  900, 0.55, 0.14);
+    this.tone('sine',     220,   45, 0.9,  0.28, 0.1);
+    this.burst(0.7, 0.2, 'highpass', 400, 6000, 1);
+    if (this.ok()) this.music.gain.setTargetAtTime(0.5, this.t, 0.2);
+  },
+  overdriveEnd(){ this.tone('sawtooth', 900, 160, 0.4, 0.16); },
+
+  /* --- ambient music bed ------------------------------------------------ */
+  startMusic(){
+    if (!this.ok() || this.started) return;
+    this.started = true;
+    const t0 = this.t;
+
+    // Slow, breathing drone: three detuned saws through a moving lowpass.
+    const filt = this.ctx.createBiquadFilter();
+    filt.type = 'lowpass'; filt.frequency.value = 320; filt.Q.value = 3;
+    filt.connect(this.music);
+    this._droneFilter = filt;
+
+    [55, 55.4, 82.5, 110.2].forEach((f,i)=>{
+      const o = this.ctx.createOscillator();
+      o.type = i===3 ? 'triangle' : 'sawtooth';
+      o.frequency.value = f;
+      const g = this.ctx.createGain(); g.gain.value = i===3 ? 0.05 : 0.09;
+      o.connect(g); g.connect(filt); o.start(t0);
+      this._musicNodes.push(o, g);
+    });
+
+    // An LFO opens and closes the drone's filter — the "breathing" of the catacomb.
+    const lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.07;
+    const lfoAmt = this.ctx.createGain(); lfoAmt.gain.value = 130;
+    lfo.connect(lfoAmt); lfoAmt.connect(filt.frequency); lfo.start(t0);
+    this._musicNodes.push(lfo, lfoAmt);
+
+    // Lookahead scheduler for the pulse — a heartbeat under the whole run.
+    this._nextBeat = t0 + 0.5;
+    this._schedTimer = setInterval(()=>this._schedule(), 120);
+  },
+  _schedule(){
+    if (!this.ok() || !this.started) return;
+    const ahead = this.t + 0.4;
+    const period = 0.86 - this._intensity*0.24;
+    while (this._nextBeat < ahead){
+      const d = this._nextBeat - this.t;
+      if (d >= 0){
+        this.tone('sine', 41, 30, 0.34, 0.30, d, this.music);
+        if (this._intensity > 0.45)
+          this.burst(0.10, 0.05 + this._intensity*0.05, 'bandpass', 2600, 1400, 3, d+period*0.5, this.music);
+      }
+      this._nextBeat += period;
+    }
+  },
+  // 0 → calm, 1 → frantic. Drives filter brightness and pulse tempo.
+  setIntensity(v){
+    this._intensity = Math.max(0, Math.min(1, v));
+    if (this._droneFilter && this.ok())
+      this._droneFilter.frequency.setTargetAtTime(300 + this._intensity*520, this.t, 1.5);
+  },
+  stopMusic(){
+    if (this._schedTimer){ clearInterval(this._schedTimer); this._schedTimer = null; }
+    this._musicNodes.forEach(n => { try{ n.stop ? n.stop() : n.disconnect(); }catch(e){} });
+    this._musicNodes.length = 0; this.started = false; this._droneFilter = null;
+  },
+  toggle(){
+    this.enabled = !this.enabled;
+    if (this.master) this.master.gain.setTargetAtTime(this.enabled?0.85:0.0, this.t, 0.05);
+    return this.enabled;
+  }
+};
+
+/* ----------------------------------------------------------------------------
+   3. RENDERER / SCENE
+---------------------------------------------------------------------------- */
+const canvas   = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+scene.fog = new THREE.FogExp2(0x0a0a18, 0.036);
+
+const camera = new THREE.PerspectiveCamera(76, innerWidth/innerHeight, 0.1, 400);
+camera.rotation.order = 'YXZ';
+
+// The rig carries the player's world position; the camera keeps only the
+// look rotation and a small local offset used for screen shake and head bob.
+// Separating the two means shake can never corrupt the player's real position.
+const rig = new THREE.Object3D();
+rig.position.set(0, T.eyeHeight, 0);
+rig.add(camera);
+scene.add(rig);
+
+/* --- lighting: 3 shadow casters instead of the original 11 -------------- */
+scene.add(new THREE.AmbientLight(0x16292b, 0.55));
+const keyLights = [];
+for (let i=0;i<3;i++){
+  const l = new THREE.PointLight(0x2bf5ff, 1.15, 34, 2);
+  l.position.set(0, 4.5, -10 - i*20);
+  if (i < 2){ l.castShadow = true; l.shadow.mapSize.set(512,512); l.shadow.bias = -0.004; }
+  scene.add(l); keyLights.push(l);
+}
+const torchLights = [];
+for (let i=0;i<6;i++){
+  const l = new THREE.PointLight(0xff6600, 0.85, 13, 2);
+  l.position.set(i%2 ? 4 : -4, 2.5, -15 - Math.floor(i/2)*20);
+  if (i === 0){ l.castShadow = true; l.shadow.mapSize.set(256,256); }
+  scene.add(l);
+  torchLights.push({ light:l, base:0.85, phase:Math.random()*7 });
+}
+// Fired from the weapon on every shot; reused rather than reallocated.
+const muzzleLight = new THREE.PointLight(0x66ffff, 0, 22, 2);
+scene.add(muzzleLight);
+
+/* ----------------------------------------------------------------------------
+   4. TEXTURES (procedural, generated once)
+---------------------------------------------------------------------------- */
+function makeCanvas(size){
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  return { c, x:c.getContext('2d'), s:size };
+}
+function finishTex(c, repX, repY){
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repX, repY);
+  t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+function stoneTexture(){
+  const {c,x,s} = makeCanvas(512);
+  const g = x.createLinearGradient(0,0,s,s);
+  g.addColorStop(0,'#2a4a4a'); g.addColorStop(.5,'#183434'); g.addColorStop(1,'#2a4a4a');
+  x.fillStyle = g; x.fillRect(0,0,s,s);
+  // Masonry courses — gives the walls a readable sense of scale and speed.
+  x.strokeStyle = 'rgba(6,14,14,.65)'; x.lineWidth = 3;
+  const bh = 64;
+  for (let row=0; row*bh<s; row++){
+    const y = row*bh, off = (row%2)*64;
+    x.beginPath(); x.moveTo(0,y); x.lineTo(s,y); x.stroke();
+    for (let bx=off; bx<s; bx+=128){ x.beginPath(); x.moveTo(bx,y); x.lineTo(bx,y+bh); x.stroke(); }
+  }
+  for (let i=0;i<3000;i++){
+    x.fillStyle = `rgba(10,20,20,${Math.random()*0.4})`;
+    x.fillRect(Math.random()*s, Math.random()*s, Math.random()*3, Math.random()*3);
+  }
+  for (let i=0;i<170;i++){
+    x.fillStyle = `rgba(22,66,44,${Math.random()*0.32})`;
+    x.beginPath(); x.arc(Math.random()*s, Math.random()*s, Math.random()*9+2, 0, 7); x.fill();
+  }
+  x.strokeStyle = 'rgba(4,9,9,.6)'; x.lineWidth = 1;
+  for (let i=0;i<34;i++){
+    x.beginPath(); let px=Math.random()*s, py=Math.random()*s; x.moveTo(px,py);
+    for (let k=0;k<4;k++){ px += (Math.random()-.5)*90; py += (Math.random()-.5)*90; x.lineTo(px,py); }
+    x.stroke();
+  }
+  return finishTex(c, 2, 2);
+}
+function floorTexture(){
+  const {c,x,s} = makeCanvas(512);
+  x.fillStyle = '#17302f'; x.fillRect(0,0,s,s);
+  x.strokeStyle = 'rgba(8,18,18,.55)'; x.lineWidth = 2;
+  for (let i=0;i<s;i+=64) for (let j=0;j<s;j+=64) x.strokeRect(i,j,64,64);
+  for (let i=0;i<46;i++){
+    const px=Math.random()*s, py=Math.random()*s, r=Math.random()*32+10;
+    const g = x.createRadialGradient(px,py,0,px,py,r);
+    g.addColorStop(0,'rgba(0,46,56,.45)'); g.addColorStop(1,'rgba(0,46,56,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px,py,r,0,7); x.fill();
+  }
+  for (let i=0;i<2200;i++){
+    x.fillStyle = `rgba(5,15,15,${Math.random()*0.5})`;
+    x.fillRect(Math.random()*s, Math.random()*s, Math.random()*2, Math.random()*2);
+  }
+  return finishTex(c, 3, 3);
+}
+function ceilingTexture(){
+  const {c,x,s} = makeCanvas(512);
+  x.fillStyle = '#090909'; x.fillRect(0,0,s,s);
+  for (let i=0;i<130;i++){
+    x.fillStyle = `rgba(24,18,12,${Math.random()*0.3})`;
+    x.fillRect(0, Math.random()*s, Math.random()*s, 1);
+  }
+  for (let i=0;i<220;i++){
+    x.fillStyle = `rgba(15,25,20,${Math.random()*0.4})`;
+    x.beginPath(); x.arc(Math.random()*s, Math.random()*s, Math.random()*5, 0, 7); x.fill();
+  }
+  return finishTex(c, 2, 2);
+}
+function pipeTexture(){
+  const {c,x,s} = makeCanvas(256);
+  const g = x.createLinearGradient(0,0,s,0);
+  g.addColorStop(0,'#3d4d4d'); g.addColorStop(.5,'#5a6b6b'); g.addColorStop(1,'#3d4d4d');
+  x.fillStyle = g; x.fillRect(0,0,s,s);
+  for (let i=0;i<140;i++){
+    x.fillStyle = `rgba(139,69,19,${Math.random()*0.5})`;
+    x.beginPath(); x.arc(Math.random()*s, Math.random()*s, Math.random()*4, 0, 7); x.fill();
+  }
+  return finishTex(c, 1, 1);
+}
+
+const TEX = {
+  stone: stoneTexture(), floor: floorTexture(),
+  ceil:  ceilingTexture(), pipe:  pipeTexture(),
+};
+
+/* ----------------------------------------------------------------------------
+   5. SHARED GEOMETRY + MATERIALS
+   The original allocated fresh geometry and materials for every enemy, bullet
+   and pickup and never disposed of them. In an *infinite* runner that leaks
+   GPU memory forever. Everything reusable is now built exactly once.
+---------------------------------------------------------------------------- */
+const G = {
+  sphere12: new THREE.SphereGeometry(1, 12, 12),
+  sphere8:  new THREE.SphereGeometry(1, 8, 8),
+  cone:     new THREE.ConeGeometry(1, 1, 8),
+  cone6:    new THREE.ConeGeometry(1, 1, 6),
+  box:      new THREE.BoxGeometry(1, 1, 1),
+  cyl:      new THREE.CylinderGeometry(1, 1, 1, 12),
+  torus:    new THREE.TorusGeometry(0.35, 0.05, 8, 18),
+};
+const M = {
+  wall:    new THREE.MeshStandardMaterial({ map:TEX.stone, roughness:.92, metalness:.12 }),
+  floor:   new THREE.MeshStandardMaterial({ map:TEX.floor, roughness:.95, metalness:.05 }),
+  ceil:    new THREE.MeshStandardMaterial({ map:TEX.ceil,  roughness:.9,  metalness:.08 }),
+  pipe:    new THREE.MeshStandardMaterial({ map:TEX.pipe,  roughness:.6,  metalness:.8  }),
+  metal:   new THREE.MeshStandardMaterial({ color:0x3c4c4c, roughness:.7, metalness:.75 }),
+  dark:    new THREE.MeshStandardMaterial({ color:0x2a2a2a, roughness:.85, metalness:.4 }),
+  support: new THREE.MeshStandardMaterial({ color:0x36464a, roughness:.85, metalness:.3 }),
+  glowCyan:new THREE.MeshStandardMaterial({ color:0x00ffff, emissive:0x00ffff, emissiveIntensity:1.6 }),
+  flame:   new THREE.MeshBasicMaterial({ color:0xffaa44, transparent:true, opacity:.85,
+                                         blending:THREE.AdditiveBlending, depthWrite:false }),
+  flameCore:new THREE.MeshBasicMaterial({ color:0xfff0c0, transparent:true, opacity:.9,
+                                          blending:THREE.AdditiveBlending, depthWrite:false }),
+  bolt:    new THREE.MeshBasicMaterial({ color:0xaaffff }),
+  boltGlow:new THREE.MeshBasicMaterial({ color:0x00e5ff, transparent:true, opacity:.30,
+                                         blending:THREE.AdditiveBlending, depthWrite:false }),
+  boltTrail:new THREE.MeshBasicMaterial({ color:0x0099cc, transparent:true, opacity:.10,
+                                         blending:THREE.AdditiveBlending, depthWrite:false }),
+};
+function orbMats(hex){
+  return {
+    core: new THREE.MeshBasicMaterial({ color:hex }),
+    ring: new THREE.MeshBasicMaterial({ color:hex, transparent:true, opacity:.5, blending:THREE.AdditiveBlending, depthWrite:false }),
+    glow: new THREE.MeshBasicMaterial({ color:hex, transparent:true, opacity:.22, blending:THREE.AdditiveBlending, depthWrite:false }),
+  };
+}
+const PICKUP_MATS = { ammo: orbMats(0xFFD700), health: orbMats(0x00c24a) };
+
+// Per-enemy-type material sets, built once and shared by every instance.
+const ENEMY_MATS = {};
+for (const k in ENEMY_TYPES){
+  const t = ENEMY_TYPES[k];
+  ENEMY_MATS[k] = {
+    // A low self-glow is the cheapest way to keep a dark creature legible against
+    // a dark corridor without flooding the scene with more lights.
+    body: new THREE.MeshStandardMaterial({ color:t.body, roughness:.82, metalness:.2,
+                                           emissive:t.body, emissiveIntensity:.18 }),
+    head: new THREE.MeshStandardMaterial({ color:t.head, roughness:.82, metalness:.2,
+                                           emissive:t.head, emissiveIntensity:.18 }),
+    eye:  new THREE.MeshStandardMaterial({ color:t.eye,  emissive:t.eye, emissiveIntensity:2.8 }),
+    spike:new THREE.MeshStandardMaterial({ color:0x4a7a5a, roughness:.6 }),
+    // Cloned per instance only for the flash; see Enemy.flash().
+  };
+}
+
+/* ----------------------------------------------------------------------------
+   6. LEVEL — streamed corridor segments, recycled forever
+---------------------------------------------------------------------------- */
+const segments = [];
+function buildSegment(z){
+  const g = new THREE.Group();
+  const HW = T.hallWidth, HH = T.hallHeight, SL = T.segLength;
+
+  const floorGeo = new THREE.PlaneGeometry(HW, SL, 12, 12);
+  const pos = floorGeo.attributes.position;
+  for (let i=0;i<pos.count;i++) pos.setZ(i, pos.getZ(i) + (Math.random()-0.5)*0.07);
+  floorGeo.computeVertexNormals();
+  const floor = new THREE.Mesh(floorGeo, M.floor);
+  floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; g.add(floor);
+
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(HW, SL), M.ceil);
+  ceil.rotation.x = Math.PI/2; ceil.position.y = HH; ceil.receiveShadow = true; g.add(ceil);
+
+  const wallGeo = new THREE.PlaneGeometry(SL, HH, 6, 3);
+  const wl = new THREE.Mesh(wallGeo, M.wall);
+  wl.rotation.y = Math.PI/2; wl.position.set(-HW/2, HH/2, 0);
+  wl.receiveShadow = wl.castShadow = true; g.add(wl);
+  const wr = new THREE.Mesh(wallGeo, M.wall);
+  wr.rotation.y = -Math.PI/2; wr.position.set(HW/2, HH/2, 0);
+  wr.receiveShadow = wr.castShadow = true; g.add(wr);
+
+  // --- decoration. Rolled once at build time and kept: recycled segments keep
+  // their identity, which reads as a real place rather than random noise.
+  if (Math.random() > 0.4){
+    const fix = new THREE.Mesh(G.cyl, M.metal);
+    fix.scale.set(0.35, 0.15, 0.35);
+    fix.position.set(0, HH-0.08, 0); fix.castShadow = true; g.add(fix);
+    const glow = new THREE.Mesh(G.cyl, M.glowCyan);
+    glow.scale.set(0.25, 0.1, 0.25);
+    glow.position.set(0, HH-0.14, 0); g.add(glow);
+  }
+  if (Math.random() > 0.3){
+    for (const side of [-1, 1]){
+      const p = new THREE.Mesh(G.cyl, M.pipe);
+      p.scale.set(0.18, SL, 0.18); p.rotation.x = Math.PI/2;
+      p.position.set(side*(HW/2 - 0.25), 3.8, 0);
+      p.castShadow = p.receiveShadow = true; g.add(p);
+      const sp = new THREE.Mesh(G.cyl, M.pipe);
+      sp.scale.set(0.08, SL, 0.08); sp.rotation.x = Math.PI/2;
+      sp.position.set(side*(HW/2 - 0.25), 3.3, 0); g.add(sp);
+      for (let j=0;j<3;j++){
+        const jt = new THREE.Mesh(G.sphere8, M.metal);
+        jt.scale.setScalar(0.22);
+        jt.position.set(side*(HW/2 - 0.25), 3.8, -SL/2 + j*SL/2);
+        jt.castShadow = true; g.add(jt);
+      }
+    }
+  }
+  if (Math.random() > 0.5){
+    const flames = [];
+    for (const side of [-1, 1]){
+      const sc = new THREE.Mesh(G.box, M.dark);
+      sc.scale.set(0.3, 0.4, 0.15);
+      sc.position.set(side*(HW/2 - 0.2), 2.5, 0); sc.castShadow = true; g.add(sc);
+      const fl = new THREE.Mesh(G.cone6, M.flame);
+      fl.scale.set(0.10, 0.34, 0.10);
+      fl.position.set(side*(HW/2 - 0.26), 2.68, 0); g.add(fl);
+      const core = new THREE.Mesh(G.cone6, M.flameCore);
+      core.scale.set(0.05, 0.20, 0.05);
+      core.position.set(side*(HW/2 - 0.26), 2.62, 0); g.add(core);
+      flames.push(fl, core);
+    }
+    g.userData.flames = flames;
+  }
+  if (Math.random() > 0.6){
+    for (const side of [-1, 1]){
+      const s = new THREE.Mesh(G.box, M.support);
+      s.scale.set(0.2, HH, 0.3);
+      s.position.set(side*(HW/2 - 0.15), HH/2, 0); s.castShadow = true; g.add(s);
+    }
+  }
+
+  g.position.z = z;
+  scene.add(g);
+  return { group:g, z };
+}
+for (let i=0;i<T.segCount;i++) segments.push(buildSegment(-i*T.segLength));
+
+/* ----------------------------------------------------------------------------
+   7. PARTICLES — one pooled Points cloud for every spark in the game
+---------------------------------------------------------------------------- */
+const PMAX = 480;
+const Particles = (()=> {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(PMAX*3), col = new Float32Array(PMAX*3);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',    new THREE.BufferAttribute(col,3));
+  // Untextured Points render as hard squares, which is invisible at distance
+  // and glaringly obvious for sparks that spawn a metre from the camera. A
+  // soft radial sprite makes them read as embers at every range.
+  const sprite = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(16,16,0,16,16,16);
+    g.addColorStop(0,   'rgba(255,255,255,1)');
+    g.addColorStop(0.35,'rgba(255,255,255,0.75)');
+    g.addColorStop(1,   'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0,0,32,32);
+    return new THREE.CanvasTexture(c);
+  })();
+  const mat = new THREE.PointsMaterial({
+    size:0.13, map:sprite, vertexColors:true, transparent:true, opacity:0.95,
+    blending:THREE.AdditiveBlending, depthWrite:false, sizeAttenuation:true
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  scene.add(pts);
+
+  const vel = new Float32Array(PMAX*3);
+  const life = new Float32Array(PMAX), maxLife = new Float32Array(PMAX);
+  const base = new Float32Array(PMAX*3);
+  let cursor = 0;
+  for (let i=0;i<PMAX;i++) pos[i*3+1] = -999;  // park unused particles offscreen
+
+  return {
+    emit(x,y,z,count,hex,speed,spread,ttl){
+      const c = new THREE.Color(hex);
+      for (let n=0;n<count;n++){
+        const i = cursor; cursor = (cursor+1) % PMAX;
+        pos[i*3]=x; pos[i*3+1]=y; pos[i*3+2]=z;
+        const th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1);
+        const sp = speed*(0.35 + Math.random()*0.65);
+        vel[i*3]   = Math.sin(ph)*Math.cos(th)*sp*spread;
+        vel[i*3+1] = Math.cos(ph)*sp + speed*0.3;
+        vel[i*3+2] = Math.sin(ph)*Math.sin(th)*sp*spread;
+        base[i*3]=c.r; base[i*3+1]=c.g; base[i*3+2]=c.b;
+        col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+        life[i] = maxLife[i] = ttl*(0.7 + Math.random()*0.6);
+      }
+    },
+    update(dt){
+      for (let i=0;i<PMAX;i++){
+        if (life[i] <= 0) continue;
+        life[i] -= dt;
+        if (life[i] <= 0){ pos[i*3+1] = -999; col[i*3]=col[i*3+1]=col[i*3+2]=0; continue; }
+        vel[i*3+1] -= 14*dt;                       // gravity
+        pos[i*3]   += vel[i*3]*dt;
+        pos[i*3+1] += vel[i*3+1]*dt;
+        pos[i*3+2] += vel[i*3+2]*dt;
+        if (pos[i*3+1] < 0.05){ pos[i*3+1] = 0.05; vel[i*3+1] *= -0.32; vel[i*3]*=0.7; vel[i*3+2]*=0.7; }
+        const f = life[i]/maxLife[i];               // fade out via colour
+        col[i*3]=base[i*3]*f; col[i*3+1]=base[i*3+1]*f; col[i*3+2]=base[i*3+2]*f;
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.color.needsUpdate = true;
+    },
+    clear(){ for (let i=0;i<PMAX;i++){ life[i]=0; pos[i*3+1]=-999; col[i*3]=col[i*3+1]=col[i*3+2]=0; }
+             geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; }
+  };
+})();
+
+/* ----------------------------------------------------------------------------
+   8. GAME STATE
+---------------------------------------------------------------------------- */
+/* --- v2 arcade tuning --------------------------------------------------- */
+const ARC = {
+  comboWindow: 3.2,     // seconds before a chain drops
+  comboMax:    8,       // multiplier ceiling
+  perChain:    4,       // kills per multiplier step
+  odPerKill:   7,       // overdrive charge per kill
+  odDuration:  6.0,
+  odTimeScale: 0.38,    // how far the world slows during overdrive
+  odFireMul:   0.42,    // how much faster you fire during it
+  ranks: [[0,'D'],[8,'C'],[20,'B'],[40,'A'],[70,'S'],[110,'SS']],
+};
+
+const game = {
+  running:false, paused:false, over:false,
+  combo:0, comboTimer:0, mult:1, bestCombo:0,
+  od:0, odActive:false, odTimer:0, timeScale:1, rankIdx:0,
+  eBolts:[],
+  health:100, ammo:T.magSize, reserve:200,
+  score:0, distance:0, kills:0, shots:0, hits:0,
+  speed:T.runSpeed, fireTimer:0, reloading:0, iFrames:0,
+  vx:0, vy:0, grounded:true, x:0,
+  enemies:[], bullets:[], pickups:[],
+  lastSpawnAt:0, nextMilestone:250, stepTimer:0, heartTimer:0,
+  shake:0, shakeDecay:6,
+};
+let best = 0;
+try { best = parseInt(localStorage.getItem('darkside_best_v2') || '0', 10) || 0; } catch(e){}
+
+/* ----------------------------------------------------------------------------
+   9. ENEMIES
+---------------------------------------------------------------------------- */
+class Enemy {
+  constructor(z, typeKey){
+    const t = ENEMY_TYPES[typeKey];
+    this.type = typeKey; this.def = t;
+    const mats = ENEMY_MATS[typeKey];
+
+    // Each instance clones only the two materials it flashes, so a hit on one
+    // enemy never lights up every other enemy sharing the material.
+    this.bodyMat = mats.body.clone();
+    this.headMat = mats.head.clone();
+
+    const grp = new THREE.Group();
+
+    // Low, long, forward-leaning: the silhouette has to read as something
+    // that runs at you on all fours, not a snowman standing in a corridor.
+    const body = new THREE.Mesh(G.sphere12, this.bodyMat);
+    body.scale.set(0.42, 0.36, 0.66);
+    body.position.set(0, 0.08, -0.05);
+    body.castShadow = body.receiveShadow = true; grp.add(body);
+
+    const hump = new THREE.Mesh(G.sphere12, this.bodyMat);
+    hump.scale.set(0.30, 0.26, 0.34);
+    hump.position.set(0, 0.26, -0.16); grp.add(hump);
+
+    const neck = new THREE.Mesh(G.cyl, this.headMat);
+    neck.scale.set(0.16, 0.34, 0.16);
+    neck.position.set(0, 0.14, 0.34); neck.rotation.x = Math.PI/2.6; grp.add(neck);
+
+    const head = new THREE.Mesh(G.sphere12, this.headMat);
+    head.scale.set(0.24, 0.21, 0.30);
+    head.position.set(0, 0.20, 0.56);
+    head.castShadow = true; grp.add(head);
+
+    const jaw = new THREE.Mesh(G.cone, this.headMat);
+    jaw.scale.set(0.15, 0.40, 0.13);
+    jaw.rotation.x = Math.PI/2; jaw.position.set(0, 0.14, 0.80); grp.add(jaw);
+
+    for (const sx of [-0.09, 0.09]){
+      const e = new THREE.Mesh(G.sphere8, mats.eye);
+      e.scale.set(0.09, 0.09, 0.075);
+      e.position.set(sx, 0.28, 0.66); grp.add(e);
+    }
+
+    // Tail — the part you see disappearing past you when you miss.
+    const tail = new THREE.Mesh(G.cone, this.bodyMat);
+    tail.scale.set(0.13, 0.70, 0.13);
+    tail.rotation.x = -Math.PI/2.2; tail.position.set(0, 0.16, -0.62);
+    grp.add(tail);
+
+    // Legs, splayed out to widen the silhouette against the corridor walls.
+    this.legs = [];
+    for (const sx of [-1, 1]) for (const sz of [0.26, -0.28]){
+      const leg = new THREE.Mesh(G.cyl, mats.spike);
+      leg.scale.set(0.058, 0.56, 0.058);
+      leg.position.set(sx*0.32, -0.26, sz);
+      leg.rotation.z = sx*0.45;
+      leg.castShadow = true; grp.add(leg);
+      this.legs.push({ mesh:leg, sx, sz, phase: (sx*sz > 0 ? 0 : Math.PI) });
+    }
+
+    for (let i=0;i<4;i++){
+      const sp = new THREE.Mesh(G.cone6, mats.spike);
+      sp.scale.set(0.05, 0.20 - i*0.025, 0.05);
+      sp.position.set(0, 0.40 - i*0.03, -0.25 + i*0.22);
+      sp.castShadow = true; grp.add(sp);
+    }
+
+    grp.scale.setScalar(t.scale);
+    grp.position.set((Math.random()-0.5)*(T.hallWidth-2.4), 0.72*t.scale, z);
+    scene.add(grp);
+
+    this.mesh = grp;
+    this.hp = t.hp;
+    this.dead = false;
+    this.bob = Math.random()*7;
+    this.flashTimer = 0;
+    this.lunged = false;
+    this.eyeFlare = 0;
+    this.fireTimer = (t.fireEvery || 2) * (0.5 + Math.random());
+    this.weave = Math.random()*7;
+    this.radius = 0.8 * t.scale;
+  }
+
+  update(dt, px, pz){
+    if (this.dead) return;
+
+    // --- movement: actually hunt the player. In the original these just sat
+    // there bobbing while the corridor scrolled past them.
+    const dx = px - this.mesh.position.x;
+    const dz = pz - this.mesh.position.z;
+    const dist = Math.hypot(dx, dz) || 0.0001;
+
+    this.weave += dt*2.4;
+    // Commit to a pounce at close range: the acceleration is the telegraph,
+    // and it gives the player a last beat to shoot or sidestep.
+    const lunging = dist < T.lungeRange;
+    if (lunging && !this.lunged){ this.lunged = true; this.eyeFlare = 0.35; }
+    if (this.def.ranged){
+      // Holds station ahead of the player and shoots. Because the player is
+      // always running forward, "keeping distance" means matching their pace,
+      // not backing up — so it tracks a target z rather than a direction.
+      const targetZ = pz - this.def.standoff;
+      const dz2 = targetZ - this.mesh.position.z;
+      this.mesh.position.z += Math.max(-16, Math.min(16, dz2*3.2)) * dt;
+      this.mesh.position.x += Math.cos(this.weave)*2.6*dt + (dx/dist)*0.8*dt;
+      this.fireTimer -= dt;
+      if (this.fireTimer <= 0 && Math.abs(dz2) < 6){
+        this.fireTimer = this.def.fireEvery * (0.75 + Math.random()*0.5);
+        game.eBolts.push(new EnemyBolt(this.mesh.position, px, pz));
+        this.eyeFlare = 0.25;
+        Sound.spit();
+      }
+    } else {
+      const lateral = Math.cos(this.weave) * (lunging ? 0.35 : 1.2);
+      const sp = this.def.speed * (lunging ? T.lungeBoost : 1);
+      this.mesh.position.x += ((dx/dist)*sp*0.55 + lateral) * dt;
+      this.mesh.position.z += (dz/dist)*sp*dt;
+    }
+    this.mesh.position.x = Math.max(-T.hallWidth/2+0.8, Math.min(T.hallWidth/2-0.8, this.mesh.position.x));
+
+    this.bob += dt*9.0;
+    this.mesh.position.y = 0.72*this.def.scale + Math.abs(Math.sin(this.bob))*0.10;
+    const breathe = 1 + Math.sin(this.bob*0.7)*0.04;
+    this.mesh.scale.setScalar(this.def.scale*breathe);
+    this.mesh.lookAt(px, this.mesh.position.y, pz);   // face the player — reads as intent
+
+    // Scuttling gait: diagonal leg pairs alternate, the way a lizard moves.
+    for (const l of this.legs){
+      l.mesh.rotation.x = Math.sin(this.bob + l.phase) * 0.7;
+      l.mesh.position.y = -0.26 + Math.max(0, Math.sin(this.bob + l.phase)) * 0.08;
+    }
+
+    if (this.eyeFlare > 0){
+      this.eyeFlare -= dt;
+      this.mesh.scale.multiplyScalar(1 + Math.max(0, this.eyeFlare)*0.25);
+    }
+    if (this.flashTimer > 0){
+      this.flashTimer -= dt;
+      if (this.flashTimer <= 0){ this.bodyMat.emissive.setHex(this.def.body); this.headMat.emissive.setHex(this.def.head); }
+    }
+
+    // Slipped behind the player: claw at their back and vanish.
+    if (this.mesh.position.z > pz + 2.5){ this.despawn(); return; }
+
+    if (!this.def.ranged && dist < 1.15 + this.radius*0.6) this.strike();
+  }
+
+  // Reaches the player: lands one hit and is spent. No latching.
+  strike(){
+    if (this.dead) return;
+    this.dead = true;
+    damagePlayer(this.def.strike, true);
+    Particles.emit(this.mesh.position.x, this.mesh.position.y + 0.3, this.mesh.position.z,
+                   16, 0xff3322, 5, 1, 0.5);
+    addShake(this.def.scale > 1.3 ? 0.34 : 0.2);
+    toast(this.def.scale > 1.3 ? 'THE BRUTE HIT YOU' : 'MAULED', 'warn');
+    this.dispose();
+  }
+
+  flash(){
+    this.bodyMat.emissive.setHex(0xff2200);
+    this.headMat.emissive.setHex(0xff2200);
+    this.flashTimer = 0.09;
+  }
+
+  hit(dmg){
+    this.hp -= dmg;
+    this.flash();
+    Particles.emit(this.mesh.position.x, this.mesh.position.y+0.4, this.mesh.position.z,
+                   7, 0x66ffcc, 4.5, 1, 0.5);
+    Sound.impact();
+    if (this.hp <= 0){ this.kill(); return true; }
+    return false;
+  }
+
+  kill(){
+    if (this.dead) return;
+    this.dead = true;
+    const big = this.def.scale > 1.3;
+
+    // --- chain scoring. The whole game is built around not letting this drop.
+    game.combo++;
+    game.comboTimer = ARC.comboWindow;
+    game.bestCombo = Math.max(game.bestCombo, game.combo);
+    game.mult = Math.min(ARC.comboMax, 1 + Math.floor(game.combo / ARC.perChain));
+    const gained = this.def.score * game.mult;
+    game.score += gained;
+    game.kills++;
+    if (!game.odActive){
+      game.od = Math.min(100, game.od + ARC.odPerKill);
+      if (game.od >= 100) toast('OVERDRIVE READY — PRESS Q', 'good');
+    }
+    if (game.combo > 1 && game.combo % ARC.perChain === 0) Sound.chainUp(game.mult);
+    Particles.emit(this.mesh.position.x, this.mesh.position.y, this.mesh.position.z,
+                   big?34:20, 0x33ff88, big?8:6, 1, 0.9);
+    Particles.emit(this.mesh.position.x, this.mesh.position.y, this.mesh.position.z,
+                   big?14:8, 0xffcc33, big?6:4, 1, 0.7);
+    Sound.kill(big);
+    addShake(big ? 0.22 : 0.09);
+    showPopup('+' + gained + (game.mult > 1 ? '  x' + game.mult : ''), this.mesh.position,
+              game.mult >= 5 ? '#ff3ba7' : undefined);
+    hitmarker(true);
+    if (Math.random() < (big ? 0.55 : 0.18))
+      spawnPickup(this.mesh.position.x, this.mesh.position.z, 'health');
+    this.dispose();
+  }
+
+  despawn(){
+    if (this.dead) return;
+    this.dead = true;
+    damagePlayer(T.backstabDamage, false);
+    toast('IT GOT PAST YOU', 'warn');
+    this.dispose();
+  }
+
+  dispose(){
+    scene.remove(this.mesh);
+    this.bodyMat.dispose(); this.headMat.dispose();
+    const i = game.enemies.indexOf(this);
+    if (i > -1) game.enemies.splice(i, 1);
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   10. BULLETS
+---------------------------------------------------------------------------- */
+class Bullet {
+  constructor(pos, dir){
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(G.sphere8, M.bolt);      core.scale.setScalar(0.10); g.add(core);
+    const glow = new THREE.Mesh(G.sphere8, M.boltGlow);  glow.scale.setScalar(0.19); g.add(glow);
+    // A stretched shell behind the core reads as a bolt in flight rather than
+    // a floating ball of light.
+    const trail= new THREE.Mesh(G.sphere8, M.boltTrail);
+    trail.scale.set(0.22, 0.22, 0.85); trail.position.z = 0.35; g.add(trail);
+    g.position.copy(pos);
+    g.lookAt(pos.clone().add(dir));
+    scene.add(g);
+    this.mesh = g; this.core = core; this.glow = glow;
+    this.vel = dir.clone().multiplyScalar(T.bulletSpeed);
+    this.life = T.bulletLife;
+    this.prev = pos.clone();
+  }
+  update(dt){
+    this.prev.copy(this.mesh.position);
+    this.mesh.position.addScaledVector(this.vel, dt);
+    this.life -= dt;
+
+    const pulse = 1 + Math.sin(performance.now()*0.05)*0.35;
+    this.core.scale.setScalar(0.10*pulse);
+    this.glow.scale.setScalar(0.19*pulse*1.15);
+
+    // Swept collision. At 62 u/s a bullet crosses ~1 unit per frame, so a
+    // point test would tunnel straight through small enemies.
+    const seg = new THREE.Vector3().subVectors(this.mesh.position, this.prev);
+    const segLenSq = seg.lengthSq() || 1e-6;
+    for (let i = game.enemies.length - 1; i >= 0; i--){
+      const e = game.enemies[i];
+      if (e.dead) continue;
+      const toE = new THREE.Vector3().subVectors(e.mesh.position, this.prev);
+      let t = toE.dot(seg)/segLenSq;
+      t = Math.max(0, Math.min(1, t));
+      const closest = this.prev.clone().addScaledVector(seg, t);
+      const cx = closest.x - e.mesh.position.x;
+      const cz = closest.z - e.mesh.position.z;
+      const cy = closest.y - (e.mesh.position.y + T.hitYOffset*e.def.scale);
+      if (Math.hypot(cx, cz) < T.hitRadiusXZ + e.radius*0.5 &&
+          Math.abs(cy) < T.hitRadiusY * e.def.scale){
+        game.hits++;
+        if (!e.hit(1)) hitmarker(false);
+        this.remove(); return true;
+      }
+    }
+
+    // Corridor geometry: sparks on walls, ceiling, floor.
+    const p = this.mesh.position;
+    if (Math.abs(p.x) > T.hallWidth/2 - 0.1 || p.y < 0.05 || p.y > T.hallHeight - 0.05){
+      Particles.emit(p.x, p.y, p.z, 8, 0x00ffff, 5, 1, 0.4);
+      this.remove(); return true;
+    }
+    if (this.life <= 0){ this.remove(); return true; }
+    return false;
+  }
+  remove(){ scene.remove(this.mesh); }
+}
+
+/* ----------------------------------------------------------------------------
+   10b. ENEMY PROJECTILES (v2)
+---------------------------------------------------------------------------- */
+const EBOLT_MAT  = new THREE.MeshBasicMaterial({ color:0xff66ff });
+const EBOLT_GLOW = new THREE.MeshBasicMaterial({ color:0xff2bd0, transparent:true, opacity:.4,
+                                                 blending:THREE.AdditiveBlending, depthWrite:false });
+class EnemyBolt {
+  constructor(from, px, pz){
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(G.sphere8, EBOLT_MAT); core.scale.setScalar(0.13); g.add(core);
+    const glow = new THREE.Mesh(G.sphere8, EBOLT_GLOW); glow.scale.setScalar(0.3); g.add(glow);
+    g.position.copy(from); g.position.y += 0.25;
+    scene.add(g);
+    this.mesh = g;
+    // Aimed at where the player is now, at head height. Slow enough to read
+    // and dodge — these exist to keep you moving, not to snipe you.
+    const tx = px, ty = T.eyeHeight, tz = pz;
+    this.vel = new THREE.Vector3(tx - g.position.x, ty - g.position.y, tz - g.position.z)
+                 .normalize().multiplyScalar(20);
+    this.life = 3.5;
+    this.light = new THREE.PointLight(0xff2bd0, 0.9, 4, 2);
+    g.add(this.light);
+  }
+  update(dt, px, pz){
+    this.mesh.position.addScaledVector(this.vel, dt);
+    this.life -= dt;
+    const p = this.mesh.position;
+    const d = Math.hypot(p.x - px, p.y - rig.position.y, p.z - pz);
+    if (d < 0.85){
+      damagePlayer(ENEMY_TYPES.spitter.strike, true);
+      Particles.emit(p.x, p.y, p.z, 12, 0xff2bd0, 4, 1, 0.4);
+      toast('HIT BY SPIT', 'warn');
+      this.remove(); return true;
+    }
+    if (this.life <= 0 || p.z > pz + 3 || Math.abs(p.x) > T.hallWidth/2 || p.y < 0.1 || p.y > T.hallHeight){
+      Particles.emit(p.x, p.y, p.z, 6, 0xff2bd0, 3, 1, 0.3);
+      this.remove(); return true;
+    }
+    return false;
+  }
+  remove(){ scene.remove(this.mesh); }
+}
+
+/* ----------------------------------------------------------------------------
+   11. PICKUPS
+---------------------------------------------------------------------------- */
+class Pickup {
+  constructor(x, z, type){
+    const mats = PICKUP_MATS[type];
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(G.sphere12, mats.core); core.scale.setScalar(0.3); core.castShadow = true;
+    const ring = new THREE.Mesh(G.torus,    mats.ring);
+    const glow = new THREE.Mesh(G.sphere12, mats.glow); glow.scale.setScalar(0.58);
+    g.add(core, ring, glow);
+    g.position.set(x, 0.5, z);
+    scene.add(g);
+    this.mesh = g; this.core = core; this.ring = ring; this.glow = glow;
+    this.type = type; this.phase = Math.random()*7; this.gone = false;
+    // No per-orb PointLight. Three.js keys shader programs on the scene's light
+    // count, so spawning one light per pickup recompiles shaders mid-run and
+    // stutters. A brighter emissive core plus an additive shell reads just as
+    // far down a dark corridor and costs nothing.
+  }
+  update(dt, px, pz){
+    if (this.gone) return;
+    this.phase += dt*3;
+    this.mesh.position.y = 0.55 + Math.sin(this.phase)*0.22;
+    this.core.rotation.y = this.phase;
+    this.ring.rotation.x = Math.PI/2;
+    this.ring.rotation.z = this.phase*1.6;
+    this.glow.material.opacity = 0.20 + Math.sin(this.phase*1.6)*0.09;
+    const s = 1 + Math.sin(this.phase*2)*0.1;
+    this.ring.scale.setScalar(s);
+
+    const dx = px - this.mesh.position.x, dz = pz - this.mesh.position.z;
+    const d = Math.hypot(dx, dz);
+    // Light magnetism — orbs you *nearly* got should still feel earned.
+    if (d < 3.2){
+      this.mesh.position.x += (dx/d) * 5.5 * dt;
+      this.mesh.position.z += (dz/d) * 5.5 * dt;
+    }
+    if (this.mesh.position.z > pz + 2){ this.remove(); return; }
+    if (d < 1.4) this.collect();
+  }
+  collect(){
+    this.gone = true;
+    if (this.type === 'ammo'){
+      game.reserve += 40;
+      Sound.pickupAmmo();
+      showPopup('+40 CHARGE', this.mesh.position, '#FFD700');
+    } else {
+      game.health = Math.min(100, game.health + 25);
+      Sound.pickupHealth();
+      showPopup('+25 VITALITY', this.mesh.position, '#5dffa0');
+    }
+    Particles.emit(this.mesh.position.x, this.mesh.position.y, this.mesh.position.z,
+                   12, this.type==='ammo'?0xFFD700:0x00c24a, 4, 1, 0.5);
+    updateHUD();
+    this.remove();
+  }
+  remove(){
+    this.gone = true;
+    scene.remove(this.mesh);
+    const i = game.pickups.indexOf(this);
+    if (i > -1) game.pickups.splice(i, 1);
+  }
+}
+
+function spawnPickup(x, z, type){ game.pickups.push(new Pickup(x, z, type)); }
+
+function spawnEnemy(){
+  // Brutes start appearing at 400m and slowly become more common.
+  const bruteChance   = Math.min(0.26, Math.max(0, (game.distance - 400) / 3000));
+  const spitterChance = Math.min(0.30, Math.max(0, (game.distance - 180) / 1800));
+  const r = Math.random();
+  const key = r < bruteChance ? 'brute'
+            : r < bruteChance + spitterChance ? 'spitter'
+            : 'crawler';
+  const z = rig.position.z - 42 - Math.random()*18;
+  game.enemies.push(new Enemy(z, key));
+}
+
+/* ----------------------------------------------------------------------------
+   12. WEAPON VIEWMODEL — the original had no on-screen weapon at all.
+   A visible gauntlet that recoils, bobs and reloads sells every input.
+---------------------------------------------------------------------------- */
+const weapon = new THREE.Group();
+{
+  // Kept deliberately small: at FOV 76 a viewmodel this close fills a quarter
+  // of the screen if you let it. It should frame the action, not block it.
+  const steelMat = new THREE.MeshStandardMaterial({
+    color:0x232d30, roughness:.6, metalness:.8, emissive:0x060c0e, emissiveIntensity:1 });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color:0x4a3a16, roughness:.5, metalness:.85, emissive:0x0f0b03, emissiveIntensity:1 });
+
+  const arm = new THREE.Mesh(G.box, steelMat);
+  arm.scale.set(0.070, 0.062, 0.34); arm.position.set(0, 0, -0.15);
+  weapon.add(arm);
+
+  // Brass banding along the forearm, not a disc facing the camera.
+  for (const [z, r, h] of [[-0.02, 0.062, 0.030], [-0.15, 0.058, 0.024], [-0.27, 0.050, 0.028]]){
+    const band = new THREE.Mesh(G.cyl, brassMat);
+    band.scale.set(r, h, r); band.rotation.x = Math.PI/2; band.position.set(0, 0, z);
+    weapon.add(band);
+  }
+
+  const knuckle = new THREE.Mesh(G.box, steelMat);
+  knuckle.scale.set(0.078, 0.058, 0.075); knuckle.position.set(0, -0.004, -0.30);
+  weapon.add(knuckle);
+
+  for (const [sx, sy] of [[-0.042, 0.030], [0.042, 0.030], [-0.042, -0.030], [0.042, -0.030]]){
+    const prong = new THREE.Mesh(G.cone, steelMat);
+    prong.scale.set(0.013, 0.12, 0.013);
+    prong.position.set(sx, sy, -0.38); prong.rotation.x = -Math.PI/2;
+    weapon.add(prong);
+  }
+
+  const orbMat = new THREE.MeshBasicMaterial({ color:0x9cffff });
+  const orb = new THREE.Mesh(G.sphere12, orbMat);
+  orb.scale.setScalar(0.030); orb.position.set(0, 0.002, -0.41);
+  weapon.add(orb);
+
+  const halo = new THREE.Mesh(G.sphere8, new THREE.MeshBasicMaterial({
+    color:0x00ffff, transparent:true, opacity:.3, blending:THREE.AdditiveBlending, depthWrite:false }));
+  halo.scale.setScalar(0.044); halo.position.copy(orb.position);
+  weapon.add(halo);
+
+  // A tiny light rides on the gauntlet so it stays legible in pitch-black
+  // stretches of corridor, and throws its own glow on the walls.
+  const wLight = new THREE.PointLight(0x55eeff, 0.22, 1.3, 2);
+  wLight.position.set(0, 0.03, -0.4);
+  weapon.add(wLight);
+
+  // Bottom-right, angled in, deliberately small: it should frame the corridor
+  // and sell the recoil without eating a quarter of the viewport.
+  weapon.position.set(0.30, -0.245, -0.50);
+  weapon.rotation.set(-0.04, 0.10, 0.02);
+  weapon.scale.setScalar(0.62);
+  weapon.renderOrder = 10;
+  weapon.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  weapon.userData = { orb, orbMat, halo, light:wLight };
+  camera.add(weapon);
+}
+const wpn = { recoil:0, bobT:0, sway:new THREE.Vector2(), reloadT:0 };
+
+/* ----------------------------------------------------------------------------
+   13. INPUT
+---------------------------------------------------------------------------- */
+const keys = {};
+let yaw = 0, pitch = 0;
+const SENS = 0.0021;
+
+addEventListener('keydown', e => {
+  if (e.code === 'Space'){ e.preventDefault(); }
+  if (keys[e.code]) return;              // ignore auto-repeat
+  keys[e.code] = true;
+  if (e.code === 'KeyM'){ Sound.init(); setAudioButton(Sound.toggle()); return; }
+  if (!game.running) return;
+  if (e.code === 'Space') jump();
+  if (e.code === 'KeyR')  startReload();
+  if (e.code === 'KeyQ')  startOverdrive();
+  // ESC only ever pauses. The browser releases pointer lock on ESC too, and a
+  // toggle here would re-request the lock in the same tick — which Chrome
+  // rejects, leaving the game un-paused with no cursor.
+  if (e.code === 'Escape') pauseGame();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+
+addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== canvas || !game.running || game.paused) return;
+  yaw   -= e.movementX * SENS;
+  pitch -= e.movementY * SENS;
+  pitch = Math.max(-Math.PI/3, Math.min(Math.PI/3, pitch));
+  // Weapon sway trails the mouse a frame behind the camera.
+  wpn.sway.x += e.movementX * 0.00035;
+  wpn.sway.y += e.movementY * 0.00035;
+});
+
+let mouseDown = false;
+canvas.addEventListener('mousedown', e => { if (e.button === 0) mouseDown = true; });
+addEventListener('mouseup',   e => { if (e.button === 0) mouseDown = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseDown = false;
+                                 if (game.running && !game.over) pauseGame(); });
+
+canvas.addEventListener('click', () => {
+  if (!game.running || game.over) return;
+  if (document.pointerLockElement !== canvas) canvas.requestPointerLock();
+});
+
+// Chrome refuses a re-lock for about a second after the user pressed ESC. If
+// that happens on resume, drop straight back to the pause screen so the player
+// can click again — rather than running with dead mouse-look.
+document.addEventListener('pointerlockerror', () => {
+  if (game.running && !game.over && !game.paused){
+    game.paused = false;
+    pauseGame();
+  }
+});
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement !== canvas && game.running && !game.over && !game.paused) pauseGame();
+});
+
+document.getElementById('audioBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  setAudioButton(Sound.toggle());
+  canvas.focus();
+});
+function setAudioButton(on){
+  document.getElementById('audioBtn').textContent = on ? '🔊 AUDIO ON' : '🔇 AUDIO OFF';
+}
+
+/* ----------------------------------------------------------------------------
+   14. PLAYER ACTIONS
+---------------------------------------------------------------------------- */
+function jump(){
+  if (!game.grounded || game.over) return;
+  game.grounded = false;
+  game.vy = T.jumpVelocity;
+  Sound.jump();
+}
+
+function startReload(){
+  if (game.over || game.reloading > 0) return;
+  if (game.ammo >= T.magSize || game.reserve <= 0) return;
+  game.reloading = T.reloadTime;
+  wpn.reloadT = T.reloadTime;
+  Sound.reload();
+  document.getElementById('reloadBar').style.display = 'block';
+}
+function finishReload(){
+  const need = T.magSize - game.ammo;
+  const take = Math.min(need, game.reserve);
+  game.ammo += take; game.reserve -= take;
+  document.getElementById('reloadBar').style.display = 'none';
+  updateHUD();
+}
+
+function shoot(){
+  if (game.over || game.fireTimer > 0 || game.reloading > 0) return;
+  if (game.ammo <= 0){
+    Sound.dryFire();
+    game.fireTimer = 0.28;
+    toast('RELOAD', 'warn');
+    return;
+  }
+  // Overdrive doesn't consume the magazine: running dry two seconds into your
+  // power window would be the single most deflating thing the game could do.
+  if (!game.odActive) game.ammo--;
+  game.shots++;
+  game.fireTimer = T.fireCooldown * (game.odActive ? ARC.odFireMul : 1);
+
+  // Fire from the gauntlet, but aim at where the crosshair actually points.
+  // Firing straight down the muzzle's own axis would put shots ~0.2 units
+  // right of the reticle at every range — the crosshair would be a lie.
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const camPos = new THREE.Vector3();
+  camera.getWorldPosition(camPos);
+  const convergePoint = camPos.addScaledVector(dir, 26);
+  const muzzle = new THREE.Vector3();
+  weapon.userData.orb.getWorldPosition(muzzle);
+  const aim = convergePoint.sub(muzzle).normalize();
+  // Spawn clear of the near plane: a glowing sphere born 0.4 units from the
+  // eye fills the entire screen on the frame it appears.
+  const spawn = muzzle.addScaledVector(aim, 1.4);
+  game.bullets.push(new Bullet(spawn, aim));
+
+  wpn.recoil = 1;
+  addShake(0.035);
+  muzzleLight.position.copy(muzzle);
+  muzzleLight.intensity = 7;
+  Sound.shoot();
+
+  const ch = document.getElementById('crosshair');
+  ch.style.transform = 'translate(-50%,-50%) scale(1.35)';
+  setTimeout(()=>{ ch.style.transform = 'translate(-50%,-50%) scale(1)'; }, 70);
+
+  updateHUD();
+  if (game.ammo === 0) startReload();
+}
+
+function damagePlayer(amount, isContact){
+  if (game.over) return;
+  // Contact damage is continuous; i-frames only gate the *feedback* so the
+  // screen isn't strobing 60 times a second while a crawler chews on you.
+  game.health -= amount;
+  if (!isContact || game.iFrames <= 0){
+    game.iFrames = T.iFrameTime;
+    Sound.hurt();
+    addShake(isContact ? 0.16 : 0.3);
+    flashDamage();
+    const hd = document.getElementById('healthDial');
+    hd.classList.remove('hurt'); void hd.offsetWidth; hd.classList.add('hurt');
+  }
+  updateHUD();
+  if (game.health <= 0){ game.health = 0; gameOver(); }
+}
+
+/* ----------------------------------------------------------------------------
+   15. HUD + FEEDBACK
+---------------------------------------------------------------------------- */
+const $ = id => document.getElementById(id);
+function updateHUD(){
+  $('health').textContent   = Math.max(0, Math.ceil(game.health));
+  $('ammo').textContent     = `${game.ammo}/${game.reserve}`;
+  $('distance').textContent = Math.floor(game.distance) + 'm';
+  $('score').textContent    = game.score;
+  const c = game.health > 50 ? '#00ff66' : game.health > 25 ? '#FFD700' : '#ff3333';
+  $('health').style.color = c;
+  $('health').style.textShadow = `0 0 10px ${c}`;
+  $('ammoDial').classList.toggle('empty', game.ammo === 0);
+  $('lowHealth').classList.toggle('on', game.health <= 30 && !game.over);
+}
+function flashDamage(){
+  const el = $('damageFlash');
+  el.style.transition = 'none'; el.style.opacity = '0.9';
+  requestAnimationFrame(()=>{ el.style.transition = 'opacity .35s ease-out'; el.style.opacity = '0'; });
+}
+function hitmarker(isKill){
+  const el = $('hitmarker');
+  el.classList.remove('show','kill'); void el.offsetWidth;
+  el.classList.add('show'); if (isKill) el.classList.add('kill');
+}
+function addShake(amount){ game.shake = Math.min(0.55, game.shake + amount); }
+
+let _lastToast = '', _lastToastAt = 0;
+function toast(text, kind){
+  // Two identical warnings stacked on top of each other reads as a bug, not
+  // as emphasis. Suppress repeats and keep at most three on screen.
+  const now = performance.now();
+  if (text === _lastToast && now - _lastToastAt < 1400) return;
+  _lastToast = text; _lastToastAt = now;
+  const box = $('toasts');
+  while (box.childElementCount >= 3) box.firstChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = text;
+  box.appendChild(el);
+  setTimeout(()=>el.remove(), 2300);
+}
+const _projV = new THREE.Vector3();
+function showPopup(text, worldPos, color){
+  _projV.copy(worldPos).project(camera);
+  if (_projV.z > 1) return;                       // behind the camera
+  const el = document.createElement('div');
+  el.className = 'pop'; el.textContent = text;
+  if (color) el.style.color = color;
+  el.style.left = ((_projV.x*0.5+0.5)*innerWidth) + 'px';
+  el.style.top  = ((-_projV.y*0.5+0.5)*innerHeight) + 'px';
+  $('popups').appendChild(el);
+  setTimeout(()=>el.remove(), 1050);
+}
+
+/* ----------------------------------------------------------------------------
+   16. FLOW: start / pause / death / restart
+---------------------------------------------------------------------------- */
+function startGame(){
+  Sound.init(); Sound.resume(); Sound.uiClick(); Sound.startMusic();
+  resetRun();
+  $('startScreen').classList.add('hidden');
+  $('gameOver').classList.add('hidden');
+  game.running = true; game.paused = false; game.over = false;
+  canvas.requestPointerLock();
+  toast('DESCEND', 'good');
+}
+
+function resetRun(){
+  game.enemies.slice().forEach(e => { scene.remove(e.mesh); e.bodyMat.dispose(); e.headMat.dispose(); });
+  game.bullets.forEach(b => b.remove());
+  game.pickups.slice().forEach(p => scene.remove(p.mesh));
+  game.enemies.length = game.bullets.length = game.pickups.length = 0;
+  Particles.clear();
+
+  Object.assign(game, {
+    health:100, ammo:T.magSize, reserve:200, score:0, distance:0, kills:0,
+    shots:0, hits:0, speed:T.runSpeed, fireTimer:0, reloading:0, iFrames:0,
+    vx:0, vy:0, grounded:true, x:0, lastSpawnAt:0, nextMilestone:250,
+    stepTimer:0, heartTimer:0, shake:0, over:false,
+    combo:0, comboTimer:0, mult:1, bestCombo:0,
+    od:0, odActive:false, odTimer:0, timeScale:1, rankIdx:0,
+  });
+  game.eBolts.forEach(b => b.remove());
+  game.eBolts.length = 0;
+  endOverdrive(true);      // restores fog, light colour and the music mix
+  updateArcadeHUD();
+  rig.position.set(0, T.eyeHeight, 0);
+  yaw = pitch = 0;
+  camera.position.set(0,0,0);
+  camera.rotation.set(0,0,0);
+  segments.forEach((s,i)=>{ s.z = -i*T.segLength; s.group.position.z = s.z; });
+  Sound.setIntensity(0);
+  $('reloadBar').style.display = 'none';
+  // Seed the corridor far enough ahead that the first contact happens after
+  // the player has had a few seconds to find the controls.
+  for (let i=0;i<3;i++){
+    game.enemies.push(new Enemy(-70 - i*22, 'crawler'));
+  }
+  updateHUD();
+}
+
+function pauseGame(){
+  if (!game.running || game.over || game.paused) return;
+  game.paused = true;
+  $('pause').classList.remove('hidden');
+  document.exitPointerLock();
+  if (Sound.ctx) Sound.master.gain.setTargetAtTime(Sound.enabled?0.25:0, Sound.t, 0.1);
+}
+function resumeGame(){
+  if (!game.paused) return;
+  game.paused = false;
+  $('pause').classList.add('hidden');
+  canvas.requestPointerLock();
+  Sound.resume();
+  if (Sound.ctx) Sound.master.gain.setTargetAtTime(Sound.enabled?0.85:0, Sound.t, 0.1);
+}
+
+function gameOver(){
+  if (game.over) return;
+  game.over = true; game.running = false;
+  Sound.death();
+  addShake(0.5);
+  document.exitPointerLock();
+  const acc = game.shots ? Math.round(game.hits/game.shots*100) : 0;
+  $('finalScore').textContent    = game.score;
+  $('finalDistance').textContent = Math.floor(game.distance) + 'm';
+  $('finalKills').textContent    = game.kills;
+  $('finalAcc').textContent      = acc + '%';
+  // Final rank is earned by the best chain of the run, not the last one.
+  let ri = 0;
+  for (let i=0;i<ARC.ranks.length;i++) if (game.bestCombo >= ARC.ranks[i][0]) ri = i;
+  $('finalChain').textContent = game.bestCombo;
+  $('finalRank').textContent  = ARC.ranks[ri][1];
+  const isBest = game.score > best;
+  if (isBest){ best = game.score; try{ localStorage.setItem('darkside_best_v2', String(best)); }catch(e){} }
+  $('bestScore').textContent = best;
+  $('newBest').textContent   = isBest ? '★ NEW PERSONAL BEST ★' : '';
+  $('lowHealth').classList.remove('on');
+  endOverdrive(true);
+  $('comboBox').style.opacity = '0';
+  setTimeout(()=> $('gameOver').classList.remove('hidden'), 850);
+}
+
+$('startButton').addEventListener('click', startGame);
+$('retryButton').addEventListener('click', () => { Sound.startMusic(); startGame(); });
+$('quitButton').addEventListener('click', () => {
+  game.paused = false; game.running = false;
+  endOverdrive(true);      // quitting mid-overdrive must not leave the scene pink
+  $('pause').classList.add('hidden');
+  $('startScreen').classList.remove('hidden');
+  Sound.stopMusic();
+  if (Sound.ctx) Sound.master.gain.setTargetAtTime(Sound.enabled?0.85:0, Sound.t, 0.1);
+});
+$('pause').addEventListener('click', e => { if (e.target.id !== 'quitButton') resumeGame(); });
+
+/* ----------------------------------------------------------------------------
+   17. PER-FRAME UPDATE
+---------------------------------------------------------------------------- */
+function updatePlayer(dt){
+  // Forward run + gradual speed ramp
+  game.speed = Math.min(T.runSpeedMax, T.runSpeed + Math.floor(game.distance/100)*T.runSpeedRamp);
+  const sprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && game.grounded;
+  const speed = game.speed * (sprinting ? T.sprintMul : 1);
+  // Bullet time has to slow the player's MOVEMENT too — only aim, fire rate and
+  // reload stay at full speed. Running past the enemies you are trying to chain
+  // would defeat the entire point of the power.
+  const mdt = dt * game.timeScale;
+  rig.position.z -= speed*mdt;
+  game.distance  += speed*mdt;
+
+  // Strafe with acceleration so direction changes have weight
+  let want = 0;
+  if (keys['KeyA'] || keys['ArrowLeft'])  want -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) want += 1;
+  const target = want * T.strafeSpeed;
+  game.vx += (target - game.vx) * Math.min(1, T.strafeAccel*dt);
+  rig.position.x += game.vx*mdt;
+  const lim = T.hallWidth/2 - 1;
+  if (rig.position.x < -lim){ rig.position.x = -lim; game.vx = 0; }
+  if (rig.position.x >  lim){ rig.position.x =  lim; game.vx = 0; }
+
+  // Jump / gravity
+  if (!game.grounded){
+    game.vy += T.gravity*mdt;
+    rig.position.y += game.vy*mdt;
+    if (rig.position.y > T.eyeHeight + T.jumpCeiling){
+      rig.position.y = T.eyeHeight + T.jumpCeiling;
+      game.vy = Math.min(game.vy, 0);
+    }
+    if (rig.position.y <= T.eyeHeight){
+      rig.position.y = T.eyeHeight; game.vy = 0; game.grounded = true; Sound.land(); addShake(0.05);
+    }
+  }
+
+  // Footsteps, paced to actual speed
+  if (game.grounded){
+    game.stepTimer -= mdt * (speed/T.runSpeed);
+    if (game.stepTimer <= 0){ Sound.step(); game.stepTimer = 0.34; }
+  }
+
+  // Camera roll into the strafe + head bob
+  const roll = -(game.vx/T.strafeSpeed) * 0.055;
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+  camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, 8*dt);
+
+  const bobAmp = game.grounded ? 0.022 : 0;
+  wpn.bobT += dt * (speed*1.5);
+  const bobX = Math.cos(wpn.bobT)*bobAmp, bobY = Math.abs(Math.sin(wpn.bobT))*bobAmp;
+
+  // Screen shake decays exponentially; applied as a camera-local offset so it
+  // can never contaminate the player's real position.
+  game.shake = Math.max(0, game.shake - game.shakeDecay*game.shake*dt - 0.02*dt);
+  const sh = game.shake;
+  camera.position.set(
+    bobX + (Math.random()-0.5)*sh,
+    bobY + (Math.random()-0.5)*sh,
+    (Math.random()-0.5)*sh*0.5
+  );
+
+  // Recycle corridor segments behind the player
+  for (const s of segments){
+    if (s.z > rig.position.z + T.segLength*1.5){
+      let furthest = Infinity;
+      for (const o of segments) if (o.z < furthest) furthest = o.z;
+      s.z = furthest - T.segLength;
+      s.group.position.z = s.z;
+    }
+  }
+
+  // Lights follow the player
+  keyLights.forEach((l,i)=> l.position.z = rig.position.z - 10 - i*20);
+  torchLights.forEach((t,i)=>{
+    t.light.position.z = rig.position.z - 15 - Math.floor(i/2)*20;
+    t.phase += dt*(7 + Math.random()*5);
+    t.light.intensity = Math.max(0.32, t.base + Math.sin(t.phase)*0.2 + (Math.random()-0.5)*0.08);
+  });
+  muzzleLight.intensity *= Math.pow(0.0015, dt);   // fast, framerate-independent falloff
+
+  // Animate torch flames in nearby segments only
+  for (const s of segments){
+    const fl = s.group.userData.flames;
+    if (!fl) continue;
+    if (Math.abs(s.z - rig.position.z) > 40) continue;
+    const k = 1 + Math.sin(performance.now()*0.012 + s.z)*0.22;
+    for (let i=0;i<fl.length;i++){
+      const big = i % 2 === 0;
+      const w = big ? 0.10 : 0.05, h = big ? 0.34 : 0.20;
+      fl[i].scale.set(w*k, h*(2-k), w*k);
+      fl[i].rotation.y += dt*(big ? 3 : -4);
+    }
+  }
+}
+
+function updateWeapon(dt){
+  wpn.recoil = Math.max(0, wpn.recoil - dt*7);
+  wpn.sway.multiplyScalar(Math.pow(0.002, dt));
+  wpn.sway.x = Math.max(-0.06, Math.min(0.06, wpn.sway.x));
+  wpn.sway.y = Math.max(-0.06, Math.min(0.06, wpn.sway.y));
+
+  const bobX = Math.cos(wpn.bobT)*0.012;
+  const bobY = Math.abs(Math.sin(wpn.bobT))*0.010;
+
+  let dropY = 0, rollZ = 0;
+  if (wpn.reloadT > 0){
+    wpn.reloadT -= dt;
+    const p = 1 - Math.abs(wpn.reloadT/T.reloadTime - 0.5)*2;  // 0→1→0
+    dropY = -0.18*p; rollZ = 0.5*p;
+  }
+
+  weapon.position.set(
+    0.30 - wpn.sway.x + bobX,
+    -0.245 - wpn.sway.y + bobY + dropY - wpn.recoil*0.012,
+    -0.50 + wpn.recoil*0.05
+  );
+  weapon.rotation.set(-0.04 + wpn.recoil*0.24, 0.10, 0.02 + rollZ);
+
+  // The orb is the ammo gauge: bright and hot when charged, dead when empty.
+  const charge = game.ammo === 0 ? 0 : 0.45 + 0.55*(game.ammo/T.magSize);
+  const heat = Math.min(1, charge + wpn.recoil);
+  weapon.userData.orbMat.color.setRGB(0.4 + heat*0.5, 0.85*heat + 0.1, 0.9*heat + 0.1);
+  weapon.userData.halo.material.opacity = 0.06 + heat*0.16;
+  weapon.userData.halo.scale.setScalar(0.044 + wpn.recoil*0.035);
+  weapon.userData.light.intensity = 0.10 + heat*0.22 + wpn.recoil*1.2;
+}
+
+function updateWorld(dt){
+  const px = rig.position.x, pz = rig.position.z;
+  // wdt is world time. Under OVERDRIVE the world crawls while the player's
+  // aim, fire rate and reload keep running at full speed — that gap *is* the
+  // power fantasy. Everything the player owns uses dt; everything else wdt.
+  const wdt = dt * game.timeScale;
+
+  for (let i = game.enemies.length - 1; i >= 0; i--) game.enemies[i].update(wdt, px, pz);
+  for (let i = game.bullets.length - 1; i >= 0; i--) if (game.bullets[i].update(dt)) game.bullets.splice(i,1);
+  for (let i = game.eBolts.length  - 1; i >= 0; i--) if (game.eBolts[i].update(wdt, px, pz)) game.eBolts.splice(i,1);
+  for (let i = game.pickups.length - 1; i >= 0; i--) game.pickups[i].update(wdt, px, pz);
+  Particles.update(wdt);
+
+  updateArcade(dt);
+
+  if (game.iFrames > 0) game.iFrames -= dt;
+  if (game.fireTimer > 0) game.fireTimer -= dt;
+  if (game.reloading > 0){
+    game.reloading -= dt;
+    $('reloadFill').style.width = (100*(1 - game.reloading/T.reloadTime)) + '%';
+    if (game.reloading <= 0){ game.reloading = 0; finishReload(); }
+  }
+  if (mouseDown && document.pointerLockElement === canvas) shoot();
+
+  // Spawning — density climbs with depth
+  if (game.distance - game.lastSpawnAt >= T.spawnEvery){
+    game.lastSpawnAt = game.distance;
+    spawnEnemy();
+    const extra = Math.min(0.7, game.distance/2500);
+    if (Math.random() < extra) spawnEnemy();
+    if (Math.random() < 0.34){
+      const x = (Math.random()-0.5)*(T.hallWidth-2.4);
+      spawnPickup(x, rig.position.z - 32 - Math.random()*16, 'ammo');
+    }
+  }
+
+  // Milestones — a reason to keep pushing, and a health top-up so long runs
+  // stay survivable instead of ending to pure attrition.
+  if (game.distance >= game.nextMilestone){
+    game.nextMilestone += 250;
+    game.score += 500;
+    game.health = Math.min(100, game.health + 10);
+    Sound.milestone();
+    toast(Math.floor(game.distance) + 'M  ·  +500', 'good');
+    updateHUD();
+  }
+
+  // Low-health heartbeat
+  if (game.health <= 30 && !game.over){
+    game.heartTimer -= dt;
+    if (game.heartTimer <= 0){ Sound.heartbeat(); game.heartTimer = 1.1; }
+  }
+
+  Sound.setIntensity(Math.min(1, game.distance/1500 + game.enemies.length/14 + (game.odActive?0.4:0)));
+  updateHUD();
+}
+
+/* ----------------------------------------------------------------------------
+   17b. ARCADE LAYER — chain, rank, overdrive
+---------------------------------------------------------------------------- */
+function currentRank(){
+  let idx = 0;
+  for (let i=0;i<ARC.ranks.length;i++) if (game.combo >= ARC.ranks[i][0]) idx = i;
+  return idx;
+}
+
+function updateArcade(dt){
+  // The chain decays on a real-time clock — hiding inside overdrive must not
+  // freeze your combo timer, or the meter would be a free multiplier.
+  if (game.combo > 0){
+    game.comboTimer -= dt;
+    if (game.comboTimer <= 0){
+      if (game.combo >= ARC.perChain) toast('CHAIN LOST  ·  x' + game.mult + ' GONE', 'warn');
+      game.combo = 0; game.mult = 1; Sound.chainDrop();
+    }
+  }
+  const r = currentRank();
+  if (r !== game.rankIdx){
+    if (r > game.rankIdx) Sound.rankUp();
+    game.rankIdx = r;
+  }
+
+  if (game.odActive){
+    game.odTimer -= dt;
+    game.od = Math.max(0, (game.odTimer / ARC.odDuration) * 100);
+    // Ease back to normal speed over the last half-second so the handoff
+    // doesn't feel like the game dropped a frame.
+    const tail = Math.min(1, game.odTimer / 0.5);
+    game.timeScale = ARC.odTimeScale + (1 - ARC.odTimeScale)*(1 - tail);
+    if (game.odTimer <= 0) endOverdrive();
+  } else {
+    game.timeScale += (1 - game.timeScale) * Math.min(1, 6*dt);
+  }
+  updateArcadeHUD();
+}
+
+function startOverdrive(){
+  if (game.odActive || game.od < 100 || game.over) return;
+  game.odActive = true; game.odTimer = ARC.odDuration;
+  document.body.classList.add('od');
+  scene.fog.color.setHex(0x2a0a2a);
+  keyLights.forEach(l => l.color.setHex(0xff3ba7));
+  Sound.overdrive();
+  toast('OVERDRIVE', 'good');
+  addShake(0.3);
+  flashWhite();
+}
+// `silent` is for teardown paths (quit, reset, death) that must undo the scene
+// changes without firing the wind-down sting. startOverdrive() edits global
+// scene state, so exactly one function is allowed to put it back.
+function endOverdrive(silent){
+  game.odActive = false; game.od = 0; game.odTimer = 0; game.timeScale = 1;
+  document.body.classList.remove('od');
+  scene.fog.color.setHex(0x0a0a18);
+  keyLights.forEach(l => l.color.setHex(0x2bf5ff));
+  if (Sound.ok()) Sound.music.gain.setTargetAtTime(0.34, Sound.t, silent ? 0.05 : 0.4);
+  if (!silent) Sound.overdriveEnd();
+}
+
+function updateArcadeHUD(){
+  const mEl = $('comboMult'), cEl = $('comboCount'), box = $('comboBox');
+  if (!mEl) return;
+  if (game.combo > 0){
+    box.style.opacity = '1';
+    mEl.textContent = 'x' + game.mult;
+    cEl.textContent = game.combo + ' CHAIN';
+    $('comboFill').style.width = (100*Math.max(0, game.comboTimer/ARC.comboWindow)) + '%';
+    mEl.style.fontSize = (22 + game.mult*3) + 'px';
+  } else {
+    box.style.opacity = '0';
+  }
+  $('rank').textContent = ARC.ranks[game.rankIdx][1];
+  $('rank').className = 'r' + game.rankIdx;
+  $('odFill').style.width = game.od + '%';
+  $('odBar').style.opacity = (game.od < 1 && !game.odActive) ? '0.35' : '1';
+  $('odBar').classList.toggle('ready', game.od >= 100 && !game.odActive);
+  $('odBar').classList.toggle('active', game.odActive);
+}
+
+function flashWhite(){
+  const el = $('flashbang');
+  el.style.transition='none'; el.style.opacity='0.55';
+  requestAnimationFrame(()=>{ el.style.transition='opacity .5s ease-out'; el.style.opacity='0'; });
+}
+
+/* ----------------------------------------------------------------------------
+   18. MAIN LOOP
+---------------------------------------------------------------------------- */
+let lastT = performance.now();
+let fpsAccum = 0, fpsFrames = 0;
+
+function frame(now){
+  requestAnimationFrame(frame);
+  // Clamped delta: a tab-switch or a hitch must never teleport the player
+  // through a wall or fast-forward a second of damage in one step.
+  let dt = (now - lastT) / 1000;
+  lastT = now;
+  if (dt > 0.05) dt = 0.05;
+
+  fpsAccum += dt; fpsFrames++;
+  if (fpsAccum >= 0.5){ $('fps').textContent = Math.round(fpsFrames/fpsAccum) + ' FPS';
+                        fpsAccum = 0; fpsFrames = 0; }
+
+  if (game.running && !game.paused && !game.over){
+    updatePlayer(dt);
+    updateWeapon(dt);
+    updateWorld(dt);
+  } else if (game.over){
+    // Keep the world alive for the death sting: particles settle, shake decays.
+    Particles.update(dt);
+    game.shake = Math.max(0, game.shake - game.shakeDecay*game.shake*dt - 0.02*dt);
+    camera.position.set((Math.random()-0.5)*game.shake, (Math.random()-0.5)*game.shake, 0);
+    camera.rotation.x += (-0.5 - camera.rotation.x) * Math.min(1, 1.4*dt);  // slump forward
+  }
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+updateHUD();
+</script>
+</body>
+</html>
