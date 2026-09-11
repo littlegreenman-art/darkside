@@ -1,0 +1,66 @@
+(function (root) {
+"use strict";
+/* ----------------------------------------------------------------------------
+   15. HUD + FEEDBACK
+---------------------------------------------------------------------------- */
+const $ = id => document.getElementById(id);
+function updateHUD(){
+  $('health').textContent   = Math.max(0, Math.ceil(game.health));
+  $('ammo').textContent     = `${game.ammo}/${game.reserve}`;
+  $('distance').textContent = Math.floor(game.distance) + 'm';
+  $('score').textContent    = game.score;
+  const c = game.health > 50 ? '#00ff66' : game.health > 25 ? '#FFD700' : '#ff3333';
+  $('health').style.color = c;
+  $('health').style.textShadow = `0 0 10px ${c}`;
+  $('ammoDial').classList.toggle('empty', game.ammo === 0);
+  $('lowHealth').classList.toggle('on', game.health <= 30 && !game.over);
+}
+function flashDamage(){
+  const el = $('damageFlash');
+  el.style.transition = 'none'; el.style.opacity = '0.9';
+  requestAnimationFrame(()=>{ el.style.transition = 'opacity .35s ease-out'; el.style.opacity = '0'; });
+}
+function hitmarker(isKill){
+  const el = $('hitmarker');
+  el.classList.remove('show','kill'); void el.offsetWidth;
+  el.classList.add('show'); if (isKill) el.classList.add('kill');
+}
+function addShake(amount){ game.shake = Math.min(0.55, game.shake + amount); }
+
+let _lastToast = '', _lastToastAt = 0;
+function toast(text, kind){
+  // Two identical warnings stacked on top of each other reads as a bug, not
+  // as emphasis. Suppress repeats and keep at most three on screen.
+  const now = performance.now();
+  if (text === _lastToast && now - _lastToastAt < 1400) return;
+  _lastToast = text; _lastToastAt = now;
+  const box = $('toasts');
+  while (box.childElementCount >= 3) box.firstChild.remove();
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = text;
+  box.appendChild(el);
+  setTimeout(()=>el.remove(), 2300);
+}
+const _projV = new THREE.Vector3();
+function showPopup(text, worldPos, color){
+  _projV.copy(worldPos).project(camera);
+  if (_projV.z > 1) return;                       // behind the camera
+  const el = document.createElement('div');
+  el.className = 'pop'; el.textContent = text;
+  if (color) el.style.color = color;
+  el.style.left = ((_projV.x*0.5+0.5)*innerWidth) + 'px';
+  el.style.top  = ((-_projV.y*0.5+0.5)*innerHeight) + 'px';
+  $('popups').appendChild(el);
+  setTimeout(()=>el.remove(), 1050);
+}
+
+root.$ = $;
+root.updateHUD = updateHUD;
+root.flashDamage = flashDamage;
+root.hitmarker = hitmarker;
+root.addShake = addShake;
+root.toast = toast;
+root.showPopup = showPopup;
+root.HUD = { updateHUD, flashDamage, hitmarker, addShake, toast, showPopup };
+})(typeof module !== 'undefined' && module.exports ? module.exports : window);
