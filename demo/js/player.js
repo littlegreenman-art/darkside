@@ -149,14 +149,16 @@ function jump(){
 
 function startReload(){
   if (game.over || game.reloading > 0) return;
-  if (game.ammo >= T.magSize || game.reserve <= 0) return;
+  // Deep Well (fix round 1, ported from v3-requiem): magazine size is a
+  // build stat now, not the flat T.magSize.
+  if (game.ammo >= game.stat.magSize || game.reserve <= 0) return;
   game.reloading = T.reloadTime;
   wpn.reloadT = T.reloadTime;
   Sound.reload();
   document.getElementById('reloadBar').style.display = 'block';
 }
 function finishReload(){
-  const need = T.magSize - game.ammo;
+  const need = game.stat.magSize - game.ammo;
   const take = Math.min(need, game.reserve);
   game.ammo += take; game.reserve -= take;
   document.getElementById('reloadBar').style.display = 'none';
@@ -175,7 +177,10 @@ function shoot(){
   // power window would be the single most deflating thing the game could do.
   if (!game.odActive) game.ammo--;
   game.shots++;
-  game.fireTimer = T.fireCooldown * (game.odActive ? ARC.odFireMul : 1);
+  // Quicksilver Coil (fix round 1, ported from v3-requiem): fire cooldown is
+  // a build stat now, not the flat T.fireCooldown. Overdrive's fire-rate
+  // multiplier (v2/Arcade, kept as-is) still applies on top of it.
+  game.fireTimer = game.stat.fireCooldown * (game.odActive ? ARC.odFireMul : 1);
 
   // Fire from the gauntlet, but aim at where the crosshair actually points.
   // Firing straight down the muzzle's own axis would put shots ~0.2 units
@@ -191,7 +196,16 @@ function shoot(){
   // Spawn clear of the near plane: a glowing sphere born 0.4 units from the
   // eye fills the entire screen on the frame it appears.
   const spawn = muzzle.addScaledVector(aim, 1.4);
-  game.bullets.push(new Bullet(spawn, aim));
+
+  // Forked Tongue (fix round 1, ported from v3-requiem): fire additional
+  // bolts on a symmetric spread around the aim line.
+  const shots = 1 + game.stat.split;
+  const right = new THREE.Vector3().crossVectors(aim, new THREE.Vector3(0,1,0)).normalize();
+  for (let i=0;i<shots;i++){
+    const offset = shots === 1 ? 0 : (i - (shots-1)/2) * 0.055;
+    const d = aim.clone().addScaledVector(right, offset).normalize();
+    game.bullets.push(new Bullet(spawn, d));
+  }
 
   wpn.recoil = 1;
   addShake(0.035);

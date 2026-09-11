@@ -5,15 +5,22 @@
 ---------------------------------------------------------------------------- */
 const $ = id => document.getElementById(id);
 function updateHUD(){
-  $('health').textContent   = Math.max(0, Math.ceil(game.health));
+  // Grave Ward (fix round 1, ported from v3-requiem): once maximum vitality
+  // is no longer 100, show it alongside current health, and judge "low
+  // health" as a fraction of the (possibly raised) max rather than a flat
+  // number — a Grave Ward build at 40/125 health is not in the same danger
+  // as a stock build at 40/100.
+  $('health').textContent   = Math.max(0, Math.ceil(game.health)) +
+                              (game.stat && game.stat.maxHealth !== 100 ? '/' + game.stat.maxHealth : '');
   $('ammo').textContent     = `${game.ammo}/${game.reserve}`;
   $('distance').textContent = Math.floor(game.distance) + 'm';
   $('score').textContent    = game.score;
-  const c = game.health > 50 ? '#00ff66' : game.health > 25 ? '#FFD700' : '#ff3333';
+  const frac = game.stat ? game.health/game.stat.maxHealth : game.health/100;
+  const c = frac > 0.5 ? '#00ff66' : frac > 0.25 ? '#FFD700' : '#ff3333';
   $('health').style.color = c;
   $('health').style.textShadow = `0 0 10px ${c}`;
   $('ammoDial').classList.toggle('empty', game.ammo === 0);
-  $('lowHealth').classList.toggle('on', game.health <= 30 && !game.over);
+  $('lowHealth').classList.toggle('on', frac <= 0.3 && !game.over);
 }
 function flashDamage(){
   const el = $('damageFlash');

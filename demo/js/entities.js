@@ -150,6 +150,11 @@ class Enemy {
     this.mesh = grp;
     this.hp = t.hp;
     this.dead = false;
+    // Identity for Bullet's per-bolt hitIds set (fix round 1 / Bone Auger
+    // pierce), ported from v3-requiem — a piercing bolt tracks which bodies
+    // it has already damaged so it can't double-hit the same enemy in one
+    // swept collision step.
+    this.uid = ++Enemy._uid;
     this.bob = Math.random()*7;
     this.flashTimer = 0;
     this.lunged = false;
@@ -264,6 +269,12 @@ class Enemy {
     const gained = this.def.score * game.mult;
     game.score += gained;
     game.kills++;
+    // Red Communion (fix round 1, ported from v3-requiem's Enemy.kill()):
+    // recover vitality on every kill, up to the perk-adjusted max.
+    if (game.stat.siphon > 0 && game.health < game.stat.maxHealth){
+      game.health = Math.min(game.stat.maxHealth, game.health + game.stat.siphon);
+      showPopup('+' + game.stat.siphon, this.mesh.position, '#ff6b6b');
+    }
     if (!game.odActive){
       game.od = Math.min(100, game.od + ARC.odPerKill);
       if (game.od >= 100) toast('OVERDRIVE READY — PRESS Q', 'good');
@@ -298,12 +309,20 @@ class Enemy {
     if (i > -1) game.enemies.splice(i, 1);
   }
 }
+Enemy._uid = 0;
 
 /* ----------------------------------------------------------------------------
    10. BULLETS
 ---------------------------------------------------------------------------- */
 class Bullet {
   constructor(pos, dir){
+    // Relic-driven stats (fix round 1, ported from v3-requiem's Bullet
+    // constructor): a bolt's damage, pierce count and ricochet count are
+    // fixed at the moment it's fired, from whatever the build was then.
+    this.damage  = game.stat.damage;
+    this.pierce  = game.stat.pierce;
+    this.bounces = game.stat.ricochet;
+    this.hitIds  = new Set();   // one bolt may not hit the same body twice
     const g = new THREE.Group();
     const core = new THREE.Mesh(G.sphere8, M.bolt);      core.scale.setScalar(0.10); g.add(core);
     const glow = new THREE.Mesh(G.sphere8, M.boltGlow);  glow.scale.setScalar(0.19); g.add(glow);
@@ -339,21 +358,40 @@ class Bullet {
       let t = toE.dot(seg)/segLenSq;
       t = Math.max(0, Math.min(1, t));
       const closest = this.prev.clone().addScaledVector(seg, t);
+      // Bone Auger (fix round 1, ported from v3-requiem): a piercing bolt
+      // keeps checking the rest of the swept segment in this same update()
+      // call, so it must not re-hit a body it has already damaged.
+      if (this.hitIds.has(e.uid)) continue;
       const cx = closest.x - e.mesh.position.x;
       const cz = closest.z - e.mesh.position.z;
       const cy = closest.y - (e.mesh.position.y + T.hitYOffset*e.def.scale);
       if (Math.hypot(cx, cz) < T.hitRadiusXZ + e.radius*0.5 &&
           Math.abs(cy) < T.hitRadiusY * e.def.scale){
+        this.hitIds.add(e.uid);
         game.hits++;
-        if (!e.hit(1)) hitmarker(false);
+        if (!e.hit(this.damage)) hitmarker(false);
+        if (this.pierce > 0){ this.pierce--; continue; }   // Bone Auger
         this.remove(); return true;
       }
     }
 
     // Corridor geometry: sparks on walls, ceiling, floor.
     const p = this.mesh.position;
-    if (Math.abs(p.x) > T.hallWidth/2 - 0.1 || p.y < 0.05 || p.y > T.hallHeight - 0.05){
+    const hitX = Math.abs(p.x) > T.hallWidth/2 - 0.1;
+    const hitY = p.y < 0.05 || p.y > T.hallHeight - 0.05;
+    if (hitX || hitY){
       Particles.emit(p.x, p.y, p.z, 8, 0x00ffff, 5, 1, 0.4);
+      // Wall Crawler (fix round 1, ported from v3-requiem): bounce once off
+      // stone instead of dying, and let the bolt re-hit anything it already
+      // grazed on the way in.
+      if (this.bounces > 0){
+        this.bounces--;
+        if (hitX){ this.vel.x *= -1; p.x = Math.sign(p.x)*(T.hallWidth/2 - 0.15); }
+        if (hitY){ this.vel.y *= -1; p.y = Math.max(0.1, Math.min(T.hallHeight-0.1, p.y)); }
+        this.hitIds.clear();
+        Sound.ricochet();
+        return false;
+      }
       this.remove(); return true;
     }
     if (this.life <= 0){ this.remove(); return true; }
@@ -439,7 +477,13 @@ class Pickup {
     const dx = px - this.mesh.position.x, dz = pz - this.mesh.position.z;
     const d = Math.hypot(dx, dz);
     // Light magnetism — orbs you *nearly* got should still feel earned.
-    if (d < 3.2){
+    // Lodestone Heart (fix round 1, ported from v3-requiem) widens the pull
+    // radius; game.stat.magnet defaults to 3.2 with no perk taken, matching
+    // v2's flat value exactly. Pull speed is left at v2's flat 5.5 — the
+    // perk's own description ("pulled from much further away") is about
+    // range, not speed, and v3's own faster-pull-when-perked formula is tied
+    // to that game's harder health economy, which wasn't part of this port.
+    if (d < game.stat.magnet){
       this.mesh.position.x += (dx/d) * 5.5 * dt;
       this.mesh.position.z += (dz/d) * 5.5 * dt;
     }

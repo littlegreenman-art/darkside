@@ -5,8 +5,8 @@
    No sample files: every sound is synthesised at runtime, so the game stays a
    single self-contained HTML file that works straight off the desktop.
    (Ported verbatim from prototypes/v2-overdrive/index.html section 2, plus
-   the two v3-requiem "rite" cues (riteOpen/ritePick) needed by the ported
-   relic system in relics.js.)
+   three v3-requiem cues needed by the ported relic system: riteOpen/ritePick
+   (relics.js) and ricochet (entities.js Bullet, Wall Crawler perk).)
 ---------------------------------------------------------------------------- */
 const Sound = {
   ctx:null, master:null, sfx:null, music:null, noise:null,
@@ -174,8 +174,12 @@ const Sound = {
   },
   overdriveEnd(){ this.tone('sawtooth', 900, 160, 0.4, 0.16); },
 
-  /* --- v3 relic layer (the rite) — ported from prototypes/v3-requiem/index.html
-     so the ported relics.js UI (openRite/chooseRite) has sounds to call. --- */
+  /* --- v3 relic layer — ported from prototypes/v3-requiem/index.html so the
+     ported relics.js UI (openRite/chooseRite) and Wall Crawler's ricochet
+     (fix round 1, entities.js Bullet.update) have sounds to call. Ward
+     sounds (wardHit/wardBreak) are intentionally left out — elites/wards
+     are a later task, not part of this port. --- */
+  ricochet(){ this.tone('square', 1600, 900, 0.07, 0.10); this.burst(0.05,0.14,'bandpass',3200,1800,4); },
   riteOpen(){
     this.tone('sine', 110, 110, 2.2, 0.20);
     this.tone('sine', 164.8, 164.8, 2.0, 0.13, 0.05);

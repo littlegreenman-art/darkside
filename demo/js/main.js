@@ -314,8 +314,10 @@ function updateWorld(dt){
   // instead of v2's flat "+500 score, +10 health" toast.
   if (game.distance >= game.nextMilestone) openRite();
 
-  // Low-health heartbeat
-  if (game.health <= 30 && !game.over){
+  // Low-health heartbeat. Threshold is a fraction of max vitality (fix round
+  // 1, ported from v3-requiem) to match updateHUD()'s low-health overlay —
+  // both must agree on what "low" means once Grave Ward raises the max.
+  if (game.stat && game.health <= game.stat.maxHealth*0.3 && !game.over){
     game.heartTimer -= dt;
     if (game.heartTimer <= 0){ Sound.heartbeat(); game.heartTimer = 1.1; }
   }
