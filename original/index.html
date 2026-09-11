@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DARKSIDE - Infinite Catacombs</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Georgia', serif;
+        }
+        
+        #gameCanvas {
+            display: block;
+            cursor: none;
+        }
+        
+        #hud {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px;
+            z-index: 100;
+            pointer-events: none;
+        }
+        
+        .hud-dial {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, rgba(50,30,20,0.9) 0%, rgba(20,10,5,0.95) 100%);
+            border: 3px solid #8B6914;
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(139,105,20,0.5), inset 0 0 15px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .hud-dial::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            right: -5px;
+            bottom: -5px;
+            border: 2px solid rgba(139,105,20,0.3);
+            border-radius: 50%;
+        }
+        
+        .hud-label {
+            font-size: 10px;
+            color: #8B6914;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+        }
+        
+        .hud-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 0 0 10px rgba(255,215,0,0.8);
+        }
+        
+        #crosshair {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            z-index: 99;
+        }
+        
+        #crosshair::before,
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            background: #00ffff;
+            box-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
+        }
+        
+        #crosshair::before {
+            left: 50%;
+            top: 5px;
+            width: 2px;
+            height: 10px;
+            transform: translateX(-50%);
+        }
+        
+        #crosshair::after {
+            left: 50%;
+            bottom: 5px;
+            width: 2px;
+            height: 10px;
+            transform: translateX(-50%);
+        }
+        
+        .crosshair-side {
+            position: absolute;
+            top: 50%;
+            width: 10px;
+            height: 2px;
+            background: #00ffff;
+            box-shadow: 0 0 10px #00ffff, 0 0 20px #00ffff;
+            transform: translateY(-50%);
+        }
+        
+        .crosshair-left {
+            left: 5px;
+        }
+        
+        .crosshair-right {
+            right: 5px;
+        }
+        
+        #gameOver {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.95);
+            padding: 50px 80px;
+            border: 5px solid #8B0000;
+            box-shadow: 0 0 50px rgba(139,0,0,0.8), inset 0 0 30px rgba(139,0,0,0.3);
+            color: #ff0000;
+            font-size: 48px;
+            text-align: center;
+            display: none;
+            z-index: 200;
+            font-family: 'Georgia', serif;
+        }
+        
+        #gameOver button {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 24px;
+            background: linear-gradient(145deg, #8B0000, #5a0000);
+            color: #FFD700;
+            border: 2px solid #8B6914;
+            cursor: pointer;
+            font-family: 'Georgia', serif;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(139,0,0,0.6);
+            transition: all 0.3s;
+        }
+        
+        #gameOver button:hover {
+            background: linear-gradient(145deg, #a00000, #8B0000);
+            box-shadow: 0 0 30px rgba(139,0,0,0.9);
+        }
+        
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(20,0,0,0.95) 100%);
+            color: #00ffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            font-size: 20px;
+            text-align: center;
+            line-height: 1.8;
+        }
+        
+        #startScreen h1 {
+            color: #8B0000;
+            font-size: 80px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000;
+            font-family: 'Georgia', serif;
+            letter-spacing: 8px;
+            position: relative;
+        }
+        
+        #startScreen .subtitle {
+            color: #FFD700;
+            font-size: 24px;
+            margin-bottom: 40px;
+            text-shadow: 0 0 10px #FFD700;
+            letter-spacing: 4px;
+        }
+        
+        #startScreen .controls {
+            color: #00ffff;
+            font-size: 18px;
+            margin: 5px 0;
+        }
+        
+        #startScreen button {
+            margin-top: 40px;
+            padding: 20px 50px;
+            font-size: 28px;
+            background: linear-gradient(145deg, #8B0000, #5a0000);
+            color: #FFD700;
+            border: 3px solid #8B6914;
+            cursor: pointer;
+            font-family: 'Georgia', serif;
+            font-weight: bold;
+            box-shadow: 0 0 30px rgba(139,0,0,0.8);
+            transition: all 0.3s;
+        }
+        
+        #startScreen button:hover {
+            background: linear-gradient(145deg, #a00000, #8B0000);
+            box-shadow: 0 0 50px rgba(139,0,0,1);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <div id="crosshair">
+        <div class="crosshair-side crosshair-left"></div>
+        <div class="crosshair-side crosshair-right"></div>
+    </div>
+    
+    <div id="startScreen">
+        <h1>DARKSIDE</h1>
+        <div class="subtitle">INFINITE CATACOMBS</div>
+        <div style="margin-top: 30px;">
+            <div class="controls">A/D or ← → - Strafe Left/Right</div>
+            <div class="controls">MOUSE - Aim / Look Around</div>
+            <div class="controls">LEFT CLICK - Shoot Lightning</div>
+            <div class="controls">SPACEBAR - Jump</div>
+            <div class="controls">R - Reload</div>
+        </div>
+        <div style="margin-top: 30px; color: #FFD700; font-size: 16px;">
+            <div>💛 Yellow Orbs = Ammo (+25)</div>
+            <div>💚 Green Orbs = Health (+25)</div>
+        </div>
+        <div style="margin-top: 15px; font-size: 16px; color: #888;">Survive the endless depths of the catacombs!</div>
+        <button id="startButton">ENTER THE DARKSIDE</button>
+    </div>
+    
+    <div id="hud">
+        <div class="hud-dial">
+            <div class="hud-label">Health</div>
+            <div class="hud-value" id="health">100</div>
+        </div>
+        <div class="hud-dial">
+            <div class="hud-label">Ammo</div>
+            <div class="hud-value" id="ammo" style="font-size: 14px;">50/200</div>
+        </div>
+        <div class="hud-dial">
+            <div class="hud-label">Distance</div>
+            <div class="hud-value" id="distance" style="font-size: 14px;">0m</div>
+        </div>
+        <div class="hud-dial">
+            <div class="hud-label">Score</div>
+            <div class="hud-value" id="score">0</div>
+        </div>
+    </div>
+    
+    <div id="gameOver">
+        <div>YOU DIED</div>
+        <div id="finalScore" style="font-size: 28px; margin-top: 15px; color: #FFD700;">SCORE: 0</div>
+        <div id="finalDistance" style="font-size: 22px; margin-top: 8px; color: #888;">DISTANCE: 0m</div>
+        <button onclick="location.reload()">TRY AGAIN</button>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Wait for start button
+        let gameStarted = false;
+        document.getElementById('startButton').addEventListener('click', () => {
+            document.getElementById('startScreen').style.display = 'none';
+            gameStarted = true;
+            canvas.requestPointerLock();
+        });
+        
+        // Game state
+        const game = {
+            health: 100,
+            ammo: 50,
+            maxAmmo: 200,
+            score: 0,
+            distance: 0,
+            enemies: [],
+            bullets: [],
+            pickups: [],
+            isGameOver: false,
+            shootCooldown: 0,
+            spawnDistance: 0,
+            forwardSpeed: 0.1,
+            velocityY: 0,
+            isJumping: false,
+            groundLevel: 1.6
+        };
+        
+        // Setup Three.js
+        const canvas = document.getElementById('gameCanvas');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0a1a1a, 0.035);
+        scene.background = new THREE.Color(0x000000);
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, game.groundLevel, 0);
+        
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        
+        // Enhanced lighting with shadows
+        const ambientLight = new THREE.AmbientLight(0x1a2a2a, 0.4);
+        scene.add(ambientLight);
+        
+        // Cyan ceiling lights with shadows
+        const cyanLight1 = new THREE.PointLight(0x00ffff, 1.2, 30);
+        cyanLight1.position.set(0, 4.5, -10);
+        cyanLight1.castShadow = true;
+        cyanLight1.shadow.mapSize.width = 512;
+        cyanLight1.shadow.mapSize.height = 512;
+        scene.add(cyanLight1);
+        
+        const cyanLight2 = new THREE.PointLight(0x00ffff, 1.2, 30);
+        cyanLight2.position.set(0, 4.5, -30);
+        cyanLight2.castShadow = true;
+        cyanLight2.shadow.mapSize.width = 512;
+        cyanLight2.shadow.mapSize.height = 512;
+        scene.add(cyanLight2);
+        
+        const cyanLight3 = new THREE.PointLight(0x00ffff, 1.2, 30);
+        cyanLight3.position.set(0, 4.5, -50);
+        cyanLight3.castShadow = true;
+        scene.add(cyanLight3);
+        
+        // Orange wall torches with flickering
+        const torchLights = [];
+        for (let i = 0; i < 8; i++) {
+            const torch = new THREE.PointLight(0xff6600, 0.8, 12);
+            const side = i % 2 === 0 ? -4 : 4;
+            torch.position.set(side, 2.5, -15 - (Math.floor(i / 2) * 20));
+            torch.castShadow = true;
+            torch.shadow.mapSize.width = 256;
+            torch.shadow.mapSize.height = 256;
+            scene.add(torch);
+            torchLights.push({ light: torch, baseIntensity: 0.8, flicker: Math.random() });
+        }
+        
+        // Procedural texture generation
+        function createStoneTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Base grungy teal stone
+            const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+            gradient.addColorStop(0, '#2a4a4a');
+            gradient.addColorStop(0.5, '#1a3838');
+            gradient.addColorStop(1, '#2a4a4a');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 512, 512);
+            
+            // Add grime and variation
+            for (let i = 0; i < 3000; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const size = Math.random() * 3;
+                const opacity = Math.random() * 0.4;
+                ctx.fillStyle = `rgba(10, 20, 20, ${opacity})`;
+                ctx.fillRect(x, y, size, size);
+            }
+            
+            // Add moss patches
+            for (let i = 0; i < 150; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const size = Math.random() * 8 + 2;
+                const opacity = Math.random() * 0.3;
+                ctx.fillStyle = `rgba(20, 60, 40, ${opacity})`;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Add cracks
+            ctx.strokeStyle = 'rgba(5, 10, 10, 0.6)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 30; i++) {
+                ctx.beginPath();
+                ctx.moveTo(Math.random() * 512, Math.random() * 512);
+                ctx.lineTo(Math.random() * 512, Math.random() * 512);
+                ctx.stroke();
+            }
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+        
+        function createFloorTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Base dark teal tiles
+            ctx.fillStyle = '#1a3333';
+            ctx.fillRect(0, 0, 512, 512);
+            
+            // Tile grid
+            const tileSize = 64;
+            ctx.strokeStyle = 'rgba(10, 20, 20, 0.5)';
+            ctx.lineWidth = 2;
+            for (let x = 0; x < 512; x += tileSize) {
+                for (let y = 0; y < 512; y += tileSize) {
+                    ctx.strokeRect(x, y, tileSize, tileSize);
+                }
+            }
+            
+            // Water stains and puddles
+            for (let i = 0; i < 40; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const size = Math.random() * 30 + 10;
+                const gradient = ctx.createRadialGradient(x, y, 0, x, y, size);
+                gradient.addColorStop(0, 'rgba(0, 40, 50, 0.4)');
+                gradient.addColorStop(1, 'rgba(0, 40, 50, 0)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Grime spots
+            for (let i = 0; i < 2000; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const size = Math.random() * 2;
+                ctx.fillStyle = `rgba(5, 15, 15, ${Math.random() * 0.5})`;
+                ctx.fillRect(x, y, size, size);
+            }
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+        
+        function createCeilingTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            
+            // Dark wood beams look
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, 512, 512);
+            
+            // Wood grain
+            for (let i = 0; i < 100; i++) {
+                const y = Math.random() * 512;
+                const width = Math.random() * 512;
+                ctx.fillStyle = `rgba(20, 15, 10, ${Math.random() * 0.3})`;
+                ctx.fillRect(0, y, width, 1);
+            }
+            
+            // Mold/decay
+            for (let i = 0; i < 200; i++) {
+                const x = Math.random() * 512;
+                const y = Math.random() * 512;
+                const size = Math.random() * 5;
+                ctx.fillStyle = `rgba(15, 25, 20, ${Math.random() * 0.4})`;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+        
+        function createPipeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            
+            // Rusty metal
+            const gradient = ctx.createLinearGradient(0, 0, 256, 0);
+            gradient.addColorStop(0, '#445555');
+            gradient.addColorStop(0.5, '#556666');
+            gradient.addColorStop(1, '#445555');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 256, 256);
+            
+            // Rust spots
+            for (let i = 0; i < 100; i++) {
+                const x = Math.random() * 256;
+                const y = Math.random() * 256;
+                const size = Math.random() * 4;
+                ctx.fillStyle = `rgba(139, 69, 19, ${Math.random() * 0.5})`;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            return new THREE.CanvasTexture(canvas);
+        }
+        
+        // Create textures
+        const stoneTexture = createStoneTexture();
+        stoneTexture.wrapS = stoneTexture.wrapT = THREE.RepeatWrapping;
+        stoneTexture.repeat.set(2, 2);
+        
+        const floorTexture = createFloorTexture();
+        floorTexture.wrapS = floorTexture.wrapT = THREE.RepeatWrapping;
+        floorTexture.repeat.set(3, 3);
+        
+        const ceilingTexture = createCeilingTexture();
+        ceilingTexture.wrapS = ceilingTexture.wrapT = THREE.RepeatWrapping;
+        ceilingTexture.repeat.set(2, 2);
+        
+        const pipeTexture = createPipeTexture();
+        pipeTexture.wrapS = pipeTexture.wrapT = THREE.RepeatWrapping;
+        
+        // Create hallway
+        const hallwayWidth = 10;
+        const hallwayHeight = 5;
+        const segmentLength = 10;
+        const hallwaySegments = [];
+        
+        function createHallwaySegment(zPosition) {
+            const group = new THREE.Group();
+            
+            // Floor with detailed texture
+            const floorGeometry = new THREE.PlaneGeometry(hallwayWidth, segmentLength, 20, 20);
+            const floorMaterial = new THREE.MeshStandardMaterial({ 
+                map: floorTexture,
+                roughness: 0.95,
+                metalness: 0.05,
+                bumpScale: 0.02
+            });
+            const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = 0;
+            floor.receiveShadow = true;
+            
+            // Add vertex displacement for uneven floor
+            const positionAttr = floorGeometry.attributes.position;
+            for (let i = 0; i < positionAttr.count; i++) {
+                const variation = (Math.random() - 0.5) * 0.08;
+                positionAttr.setZ(i, positionAttr.getZ(i) + variation);
+            }
+            floorGeometry.computeVertexNormals();
+            
+            group.add(floor);
+            
+            // Ceiling with wood texture
+            const ceilingGeometry = new THREE.PlaneGeometry(hallwayWidth, segmentLength);
+            const ceilingMaterial = new THREE.MeshStandardMaterial({ 
+                map: ceilingTexture,
+                roughness: 0.9,
+                metalness: 0.1
+            });
+            const ceiling = new THREE.Mesh(ceilingGeometry, ceilingMaterial);
+            ceiling.rotation.x = Math.PI / 2;
+            ceiling.position.y = hallwayHeight;
+            ceiling.receiveShadow = true;
+            group.add(ceiling);
+            
+            // Add ceiling light fixtures with more detail
+            if (Math.random() > 0.4) {
+                const lightFixtureGroup = new THREE.Group();
+                
+                // Main fixture body
+                const fixtureGeometry = new THREE.CylinderGeometry(0.35, 0.35, 0.15, 8);
+                const fixtureMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x334444,
+                    roughness: 0.6,
+                    metalness: 0.7
+                });
+                const fixture = new THREE.Mesh(fixtureGeometry, fixtureMaterial);
+                fixture.castShadow = true;
+                lightFixtureGroup.add(fixture);
+                
+                // Glowing center
+                const glowGeometry = new THREE.CylinderGeometry(0.25, 0.25, 0.1, 8);
+                const glowMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x00ffff,
+                    emissive: 0x00ffff,
+                    emissiveIntensity: 1
+                });
+                const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                lightFixtureGroup.add(glow);
+                
+                lightFixtureGroup.position.set(0, hallwayHeight - 0.08, 0);
+                group.add(lightFixtureGroup);
+            }
+            
+            // Walls with grungy stone texture
+            const wallMaterial = new THREE.MeshStandardMaterial({ 
+                map: stoneTexture,
+                roughness: 0.9,
+                metalness: 0.15,
+                bumpScale: 0.05
+            });
+            
+            const leftWallGeometry = new THREE.PlaneGeometry(segmentLength, hallwayHeight, 10, 5);
+            const leftWall = new THREE.Mesh(leftWallGeometry, wallMaterial);
+            leftWall.rotation.y = Math.PI / 2;
+            leftWall.position.set(-hallwayWidth / 2, hallwayHeight / 2, 0);
+            leftWall.receiveShadow = true;
+            leftWall.castShadow = true;
+            group.add(leftWall);
+            
+            const rightWallGeometry = new THREE.PlaneGeometry(segmentLength, hallwayHeight, 10, 5);
+            const rightWall = new THREE.Mesh(rightWallGeometry, wallMaterial);
+            rightWall.rotation.y = -Math.PI / 2;
+            rightWall.position.set(hallwayWidth / 2, hallwayHeight / 2, 0);
+            rightWall.receiveShadow = true;
+            rightWall.castShadow = true;
+            group.add(rightWall);
+            
+            // Enhanced pipes with texture
+            if (Math.random() > 0.3) {
+                const pipeGeometry = new THREE.CylinderGeometry(0.18, 0.18, segmentLength, 12);
+                const pipeMaterial = new THREE.MeshStandardMaterial({ 
+                    map: pipeTexture,
+                    roughness: 0.6,
+                    metalness: 0.8
+                });
+                
+                // Main pipe
+                const pipeLeft = new THREE.Mesh(pipeGeometry, pipeMaterial);
+                pipeLeft.rotation.x = Math.PI / 2;
+                pipeLeft.position.set(-hallwayWidth / 2 + 0.25, 3.8, 0);
+                pipeLeft.castShadow = true;
+                pipeLeft.receiveShadow = true;
+                group.add(pipeLeft);
+                
+                const pipeRight = new THREE.Mesh(pipeGeometry, pipeMaterial);
+                pipeRight.rotation.x = Math.PI / 2;
+                pipeRight.position.set(hallwayWidth / 2 - 0.25, 3.8, 0);
+                pipeRight.castShadow = true;
+                pipeRight.receiveShadow = true;
+                group.add(pipeRight);
+                
+                // Pipe connectors/joints
+                const jointGeometry = new THREE.SphereGeometry(0.22, 8, 8);
+                const jointMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x445555,
+                    roughness: 0.7,
+                    metalness: 0.8
+                });
+                
+                for (let j = 0; j < 3; j++) {
+                    const jointLeft = new THREE.Mesh(jointGeometry, jointMaterial);
+                    jointLeft.position.set(-hallwayWidth / 2 + 0.25, 3.8, -segmentLength/2 + j * segmentLength/2);
+                    jointLeft.castShadow = true;
+                    group.add(jointLeft);
+                    
+                    const jointRight = new THREE.Mesh(jointGeometry, jointMaterial);
+                    jointRight.position.set(hallwayWidth / 2 - 0.25, 3.8, -segmentLength/2 + j * segmentLength/2);
+                    jointRight.castShadow = true;
+                    group.add(jointRight);
+                }
+                
+                // Smaller pipes below
+                const smallPipeGeom = new THREE.CylinderGeometry(0.08, 0.08, segmentLength, 8);
+                const smallPipeLeft = new THREE.Mesh(smallPipeGeom, pipeMaterial);
+                smallPipeLeft.rotation.x = Math.PI / 2;
+                smallPipeLeft.position.set(-hallwayWidth / 2 + 0.25, 3.3, 0);
+                smallPipeLeft.castShadow = true;
+                group.add(smallPipeLeft);
+                
+                const smallPipeRight = new THREE.Mesh(smallPipeGeom, pipeMaterial);
+                smallPipeRight.rotation.x = Math.PI / 2;
+                smallPipeRight.position.set(hallwayWidth / 2 - 0.25, 3.3, 0);
+                smallPipeRight.castShadow = true;
+                group.add(smallPipeRight);
+            }
+            
+            // Wall torches with more detail
+            if (Math.random() > 0.5) {
+                // Torch sconces
+                const sconceGeometry = new THREE.BoxGeometry(0.3, 0.4, 0.15);
+                const sconceMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x2a2a2a,
+                    roughness: 0.8,
+                    metalness: 0.5
+                });
+                
+                const sconceLeft = new THREE.Mesh(sconceGeometry, sconceMaterial);
+                sconceLeft.position.set(-hallwayWidth / 2 + 0.2, 2.5, 0);
+                sconceLeft.castShadow = true;
+                group.add(sconceLeft);
+                
+                // Flame
+                const flameGeometry = new THREE.ConeGeometry(0.15, 0.5, 6);
+                const flameMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0xff6600,
+                    emissive: 0xff6600,
+                    emissiveIntensity: 1,
+                    transparent: true,
+                    opacity: 0.9
+                });
+                const flameLeft = new THREE.Mesh(flameGeometry, flameMaterial);
+                flameLeft.position.set(-hallwayWidth / 2 + 0.25, 2.7, 0);
+                group.add(flameLeft);
+                
+                // Right side
+                const sconceRight = new THREE.Mesh(sconceGeometry, sconceMaterial);
+                sconceRight.position.set(hallwayWidth / 2 - 0.2, 2.5, 0);
+                sconceRight.castShadow = true;
+                group.add(sconceRight);
+                
+                const flameRight = new THREE.Mesh(flameGeometry, flameMaterial);
+                flameRight.position.set(hallwayWidth / 2 - 0.25, 2.7, 0);
+                group.add(flameRight);
+            }
+            
+            // Add wall details (panels/supports)
+            if (Math.random() > 0.6) {
+                const supportGeometry = new THREE.BoxGeometry(0.2, hallwayHeight, 0.3);
+                const supportMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x3a4a4a,
+                    roughness: 0.8,
+                    metalness: 0.3
+                });
+                
+                const supportLeft = new THREE.Mesh(supportGeometry, supportMaterial);
+                supportLeft.position.set(-hallwayWidth / 2 + 0.15, hallwayHeight / 2, 0);
+                supportLeft.castShadow = true;
+                group.add(supportLeft);
+                
+                const supportRight = new THREE.Mesh(supportGeometry, supportMaterial);
+                supportRight.position.set(hallwayWidth / 2 - 0.15, hallwayHeight / 2, 0);
+                supportRight.castShadow = true;
+                group.add(supportRight);
+            }
+            
+            group.position.z = zPosition;
+            scene.add(group);
+            
+            return { group, zPosition };
+        }
+        
+        // Initialize hallway segments
+        for (let i = 0; i < 10; i++) {
+            hallwaySegments.push(createHallwaySegment(-i * segmentLength));
+        }
+        
+        // Player controls
+        const keys = {};
+        let yaw = 0;
+        let pitch = 0;
+        const mouseSensitivity = 0.002;
+        
+        function jump() {
+            if (!game.isJumping && gameStarted && !game.isGameOver) {
+                game.isJumping = true;
+                game.velocityY = 0.15;
+            }
+        }
+        
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space' && gameStarted) {
+                e.preventDefault();
+                jump();
+            }
+            if (e.code === 'KeyR') {
+                reload();
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+        
+        window.addEventListener('mousemove', (e) => {
+            if (document.pointerLockElement === canvas && gameStarted) {
+                yaw -= e.movementX * mouseSensitivity;
+                pitch -= e.movementY * mouseSensitivity;
+                pitch = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, pitch));
+                
+                camera.rotation.order = 'YXZ';
+                camera.rotation.y = yaw;
+                camera.rotation.x = pitch;
+            }
+        });
+        
+        window.addEventListener('click', () => {
+            if (gameStarted && !game.isGameOver) {
+                if (document.pointerLockElement !== canvas) {
+                    canvas.requestPointerLock();
+                } else {
+                    shoot();
+                }
+            }
+        });
+        
+        // Enemy class - Enhanced lizard creatures
+        class Enemy {
+            constructor(z) {
+                // More detailed body
+                const bodyGeometry = new THREE.SphereGeometry(0.6, 12, 12);
+                const bodyMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x2a5a3a,
+                    roughness: 0.8,
+                    metalness: 0.2,
+                    emissive: 0x1a3a2a,
+                    emissiveIntensity: 0.3
+                });
+                const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+                body.castShadow = true;
+                body.receiveShadow = true;
+                
+                // Head with more detail
+                const headGeometry = new THREE.SphereGeometry(0.4, 12, 12);
+                const headMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x3a6a4a,
+                    roughness: 0.8,
+                    metalness: 0.2,
+                    emissive: 0x2a4a3a,
+                    emissiveIntensity: 0.3
+                });
+                const head = new THREE.Mesh(headGeometry, headMaterial);
+                head.position.set(0, 0.7, 0);
+                head.castShadow = true;
+                head.receiveShadow = true;
+                
+                // Snout
+                const snoutGeometry = new THREE.ConeGeometry(0.15, 0.3, 8);
+                const snout = new THREE.Mesh(snoutGeometry, headMaterial);
+                snout.rotation.x = Math.PI / 2;
+                snout.position.set(0, 0.7, 0.35);
+                snout.castShadow = true;
+                
+                // Eyes (glowing)
+                const eyeGeometry = new THREE.SphereGeometry(0.12, 8, 8);
+                const eyeMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0xffff00,
+                    emissive: 0xffff00,
+                    emissiveIntensity: 1.5
+                });
+                const eyeLeft = new THREE.Mesh(eyeGeometry, eyeMaterial);
+                eyeLeft.position.set(-0.15, 0.8, 0.3);
+                const eyeRight = new THREE.Mesh(eyeGeometry, eyeMaterial);
+                eyeRight.position.set(0.15, 0.8, 0.3);
+                
+                // Spikes on back
+                const spikeGeometry = new THREE.ConeGeometry(0.08, 0.3, 6);
+                const spikeMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x4a7a5a,
+                    roughness: 0.6
+                });
+                const spikes = [];
+                for (let i = 0; i < 3; i++) {
+                    const spike = new THREE.Mesh(spikeGeometry, spikeMaterial);
+                    spike.position.set(0, 0.3 + i * 0.2, -0.3 + i * 0.1);
+                    spike.rotation.x = Math.PI;
+                    spike.castShadow = true;
+                    spikes.push(spike);
+                }
+                
+                this.mesh = new THREE.Group();
+                this.mesh.add(body);
+                this.mesh.add(head);
+                this.mesh.add(snout);
+                this.mesh.add(eyeLeft);
+                this.mesh.add(eyeRight);
+                spikes.forEach(s => this.mesh.add(s));
+                
+                const x = (Math.random() - 0.5) * (hallwayWidth - 2);
+                this.mesh.position.set(x, 1, z);
+                scene.add(this.mesh);
+                
+                this.health = 3;
+                this.isDead = false;
+                this.bobPhase = Math.random() * Math.PI * 2;
+            }
+            
+            update() {
+                if (this.isDead) return;
+                
+                // Bobbing animation
+                this.bobPhase += 0.08;
+                this.mesh.position.y = 1 + Math.sin(this.bobPhase) * 0.12;
+                this.mesh.rotation.y += 0.015;
+                
+                // Slight breathing effect
+                const breathe = 1 + Math.sin(this.bobPhase * 2) * 0.05;
+                this.mesh.scale.set(breathe, breathe, breathe);
+                
+                if (this.mesh.position.z > camera.position.z + 5) {
+                    this.die(false);
+                    return;
+                }
+                
+                const dx = camera.position.x - this.mesh.position.x;
+                const dz = camera.position.z - this.mesh.position.z;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+                
+                if (distance < 2) {
+                    game.health -= 0.5;
+                    updateHUD();
+                    
+                    if (game.health <= 0) {
+                        gameOver();
+                    }
+                }
+            }
+            
+            hit() {
+                this.health--;
+                
+                this.mesh.children.forEach(child => {
+                    if (child.material) {
+                        child.material.emissive.setHex(0xff0000);
+                        setTimeout(() => {
+                            if (!this.isDead && child.material) {
+                                const origColor = child === this.mesh.children[0] ? 0x1a3a2a : 0x2a4a3a;
+                                child.material.emissive.setHex(origColor);
+                            }
+                        }, 100);
+                    }
+                });
+                
+                if (this.health <= 0) {
+                    this.die(true);
+                }
+            }
+            
+            die(fromPlayer) {
+                if (this.isDead) return;
+                this.isDead = true;
+                
+                if (fromPlayer) {
+                    game.score += 100;
+                    updateHUD();
+                    
+                    if (Math.random() < 0.2) {
+                        spawnPickup(this.mesh.position.x, this.mesh.position.z, 'health');
+                    }
+                } else {
+                    game.health -= 5;
+                    updateHUD();
+                    
+                    if (game.health <= 0) {
+                        gameOver();
+                    }
+                }
+                
+                scene.remove(this.mesh);
+                const index = game.enemies.indexOf(this);
+                if (index > -1) {
+                    game.enemies.splice(index, 1);
+                }
+            }
+        }
+        
+        // Bullet class - Enhanced lightning
+        class Bullet {
+            constructor(position, direction) {
+                // Core lightning bolt
+                const geometry = new THREE.SphereGeometry(0.15, 8, 8);
+                const material = new THREE.MeshBasicMaterial({ 
+                    color: 0x00ffff,
+                    transparent: true,
+                    opacity: 1
+                });
+                this.mesh = new THREE.Mesh(geometry, material);
+                this.mesh.position.copy(position);
+                
+                // Inner glow
+                const innerGlowGeometry = new THREE.SphereGeometry(0.25, 8, 8);
+                const innerGlowMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0x00ffff,
+                    transparent: true,
+                    opacity: 0.5
+                });
+                this.innerGlow = new THREE.Mesh(innerGlowGeometry, innerGlowMaterial);
+                this.innerGlow.position.copy(position);
+                
+                // Outer trail
+                const trailGeometry = new THREE.SphereGeometry(0.35, 8, 8);
+                const trailMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0x00ffff,
+                    transparent: true,
+                    opacity: 0.2
+                });
+                this.trail = new THREE.Mesh(trailGeometry, trailMaterial);
+                this.trail.position.copy(position);
+                
+                scene.add(this.mesh);
+                scene.add(this.innerGlow);
+                scene.add(this.trail);
+                
+                this.velocity = direction.multiplyScalar(1.0);
+                this.lifetime = 100;
+            }
+            
+            update() {
+                this.mesh.position.add(this.velocity);
+                this.innerGlow.position.copy(this.mesh.position);
+                this.trail.position.copy(this.mesh.position);
+                this.lifetime--;
+                
+                // Enhanced pulse effect
+                const pulse = 1 + Math.sin(Date.now() * 0.08) * 0.4;
+                this.mesh.scale.set(pulse, pulse, pulse);
+                this.innerGlow.scale.set(pulse * 1.2, pulse * 1.2, pulse * 1.2);
+                
+                // Rotation for energy effect
+                this.mesh.rotation.x += 0.1;
+                this.mesh.rotation.y += 0.15;
+                
+                for (let enemy of game.enemies) {
+                    if (!enemy.isDead) {
+                        const dx = this.mesh.position.x - enemy.mesh.position.x;
+                        const dy = this.mesh.position.y - enemy.mesh.position.y;
+                        const dz = this.mesh.position.z - enemy.mesh.position.z;
+                        const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        
+                        if (distance < 1) {
+                            enemy.hit();
+                            this.remove();
+                            return true;
+                        }
+                    }
+                }
+                
+                if (this.lifetime <= 0) {
+                    this.remove();
+                    return true;
+                }
+                
+                return false;
+            }
+            
+            remove() {
+                scene.remove(this.mesh);
+                scene.remove(this.innerGlow);
+                scene.remove(this.trail);
+            }
+        }
+        
+        // Pickup class - Enhanced orbs
+        class Pickup {
+            constructor(x, z, type) {
+                const geometry = new THREE.SphereGeometry(0.3, 12, 12);
+                const color = type === 'ammo' ? 0xFFD700 : 0x00ff00;
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: color,
+                    emissive: color,
+                    emissiveIntensity: 1,
+                    transparent: true,
+                    opacity: 0.95,
+                    roughness: 0.3,
+                    metalness: 0.5
+                });
+                this.mesh = new THREE.Mesh(geometry, material);
+                this.mesh.position.set(x, 0.5, z);
+                this.mesh.castShadow = true;
+                scene.add(this.mesh);
+                
+                // Middle glow ring
+                const ringGeometry = new THREE.TorusGeometry(0.35, 0.05, 8, 16);
+                const ringMaterial = new THREE.MeshBasicMaterial({ 
+                    color: color,
+                    transparent: true,
+                    opacity: 0.6
+                });
+                this.ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                this.ring.position.copy(this.mesh.position);
+                scene.add(this.ring);
+                
+                // Outer glow
+                const glowGeometry = new THREE.SphereGeometry(0.45, 12, 12);
+                const glowMaterial = new THREE.MeshBasicMaterial({ 
+                    color: color,
+                    transparent: true,
+                    opacity: 0.15
+                });
+                this.glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                this.glow.position.copy(this.mesh.position);
+                scene.add(this.glow);
+                
+                this.type = type;
+                this.collected = false;
+                this.rotation = 0;
+            }
+            
+            update() {
+                if (this.collected) return;
+                
+                this.rotation += 0.05;
+                this.mesh.rotation.y = this.rotation;
+                this.ring.rotation.x = Math.PI / 2;
+                this.ring.rotation.z = this.rotation * 2;
+                this.glow.rotation.y = -this.rotation;
+                
+                const float = 0.5 + Math.sin(this.rotation * 2) * 0.25;
+                this.mesh.position.y = float;
+                this.ring.position.y = float;
+                this.glow.position.y = float;
+                
+                // Enhanced pulse
+                const pulse = 0.15 + Math.sin(this.rotation * 3) * 0.12;
+                this.glow.material.opacity = pulse;
+                
+                const scale = 1 + Math.sin(this.rotation * 4) * 0.1;
+                this.ring.scale.set(scale, scale, scale);
+                
+                if (this.mesh.position.z > camera.position.z + 2) {
+                    this.remove();
+                    return;
+                }
+                
+                const dx = camera.position.x - this.mesh.position.x;
+                const dz = camera.position.z - this.mesh.position.z;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+                
+                if (distance < 1.5) {
+                    this.collect();
+                }
+            }
+            
+            collect() {
+                this.collected = true;
+                scene.remove(this.mesh);
+                scene.remove(this.ring);
+                scene.remove(this.glow);
+                
+                if (this.type === 'ammo') {
+                    game.maxAmmo += 25;
+                } else {
+                    game.health = Math.min(100, game.health + 25);
+                }
+                
+                updateHUD();
+                
+                const index = game.pickups.indexOf(this);
+                if (index > -1) {
+                    game.pickups.splice(index, 1);
+                }
+            }
+            
+            remove() {
+                scene.remove(this.mesh);
+                scene.remove(this.ring);
+                scene.remove(this.glow);
+                const index = game.pickups.indexOf(this);
+                if (index > -1) {
+                    game.pickups.splice(index, 1);
+                }
+            }
+        }
+        
+        function spawnEnemy() {
+            if (game.isGameOver) return;
+            const z = camera.position.z - 40 - Math.random() * 20;
+            game.enemies.push(new Enemy(z));
+        }
+        
+        function spawnPickup(x, z, type) {
+            game.pickups.push(new Pickup(x, z, type));
+        }
+        
+        function shoot() {
+            if (game.isGameOver || game.shootCooldown > 0 || game.ammo <= 0) return;
+            
+            game.ammo--;
+            game.shootCooldown = 8;
+            updateHUD();
+            
+            const direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            direction.normalize();
+            
+            const bulletStart = camera.position.clone().add(direction.clone().multiplyScalar(0.5));
+            const bullet = new Bullet(bulletStart, direction.clone());
+            game.bullets.push(bullet);
+            
+            // Enhanced lightning flash
+            const flash = new THREE.PointLight(0x00ffff, 8, 20);
+            flash.position.copy(camera.position);
+            scene.add(flash);
+            setTimeout(() => scene.remove(flash), 50);
+        }
+        
+        function reload() {
+            const needed = 50 - game.ammo;
+            const toReload = Math.min(needed, game.maxAmmo);
+            game.ammo += toReload;
+            game.maxAmmo -= toReload;
+            updateHUD();
+        }
+        
+        function updateHUD() {
+            document.getElementById('health').textContent = Math.max(0, Math.floor(game.health));
+            document.getElementById('ammo').textContent = `${game.ammo}/${game.maxAmmo}`;
+            document.getElementById('distance').textContent = Math.floor(game.distance) + 'm';
+            document.getElementById('score').textContent = game.score;
+            
+            const healthColor = game.health > 50 ? '#00ff00' : game.health > 25 ? '#FFD700' : '#ff0000';
+            document.getElementById('health').style.color = healthColor;
+            document.getElementById('health').style.textShadow = `0 0 10px ${healthColor}`;
+        }
+        
+        function gameOver() {
+            game.isGameOver = true;
+            document.getElementById('gameOver').style.display = 'block';
+            document.getElementById('finalScore').textContent = `SCORE: ${game.score}`;
+            document.getElementById('finalDistance').textContent = `DISTANCE: ${Math.floor(game.distance)}m`;
+            document.exitPointerLock();
+        }
+        
+        function updateJump() {
+            if (game.isJumping) {
+                const gravity = -0.008;
+                const maxHeight = game.groundLevel + 1.2;
+                const minHeight = game.groundLevel;
+                
+                game.velocityY += gravity;
+                camera.position.y += game.velocityY;
+                
+                if (camera.position.y <= minHeight) {
+                    camera.position.y = minHeight;
+                    game.velocityY = 0;
+                    game.isJumping = false;
+                }
+                
+                if (camera.position.y >= maxHeight) {
+                    camera.position.y = maxHeight;
+                    game.velocityY = 0;
+                }
+            }
+        }
+        
+        function updatePlayer() {
+            if (game.isGameOver) return;
+            
+            camera.position.z -= game.forwardSpeed;
+            game.distance += game.forwardSpeed;
+            
+            if (game.distance % 100 < 0.1) {
+                game.forwardSpeed = Math.min(0.2, game.forwardSpeed + 0.01);
+            }
+            
+            const strafeSpeed = 0.1;
+            
+            if (keys['KeyA'] || keys['ArrowLeft']) {
+                camera.position.x = Math.max(-hallwayWidth / 2 + 1, camera.position.x - strafeSpeed);
+            }
+            if (keys['KeyD'] || keys['ArrowRight']) {
+                camera.position.x = Math.min(hallwayWidth / 2 - 1, camera.position.x + strafeSpeed);
+            }
+            
+            updateJump();
+            
+            for (let i = 0; i < hallwaySegments.length; i++) {
+                const segment = hallwaySegments[i];
+                
+                if (segment.zPosition > camera.position.z + segmentLength) {
+                    const furthestZ = Math.min(...hallwaySegments.map(s => s.zPosition));
+                    segment.zPosition = furthestZ - segmentLength;
+                    segment.group.position.z = segment.zPosition;
+                }
+            }
+            
+            // Move lights with player
+            cyanLight1.position.z = camera.position.z - 10;
+            cyanLight2.position.z = camera.position.z - 30;
+            cyanLight3.position.z = camera.position.z - 50;
+            
+            // Update torch positions
+            torchLights.forEach((torch, i) => {
+                torch.light.position.z = camera.position.z - 15 - (Math.floor(i / 2) * 20);
+                
+                // Flickering effect
+                torch.flicker += 0.1 + Math.random() * 0.1;
+                const flicker = torch.baseIntensity + Math.sin(torch.flicker) * 0.15;
+                torch.light.intensity = Math.max(0.3, flicker);
+            });
+        }
+        
+        let lastSpawnDistance = 0;
+        function checkEnemySpawn() {
+            if (game.distance - lastSpawnDistance > 10) {
+                spawnEnemy();
+                lastSpawnDistance = game.distance;
+                
+                if (Math.random() < 0.3) {
+                    const x = (Math.random() - 0.5) * (hallwayWidth - 2);
+                    const z = camera.position.z - 30 - Math.random() * 20;
+                    spawnPickup(x, z, 'ammo');
+                }
+            }
+        }
+        
+        for (let i = 0; i < 3; i++) {
+            spawnEnemy();
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (gameStarted && !game.isGameOver) {
+                updatePlayer();
+                checkEnemySpawn();
+                
+                if (game.shootCooldown > 0) game.shootCooldown--;
+                
+                for (let enemy of game.enemies) {
+                    enemy.update();
+                }
+                
+                for (let i = game.bullets.length - 1; i >= 0; i--) {
+                    if (game.bullets[i].update()) {
+                        game.bullets.splice(i, 1);
+                    }
+                }
+                
+                for (let pickup of game.pickups) {
+                    pickup.update();
+                }
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        updateHUD();
+        animate();
+    </script>
+</body>
+</html>
