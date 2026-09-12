@@ -18,8 +18,19 @@ function discover(dir) {
 (async () => {
   for (const root of roots) {
     for (const file of discover(root)) {
-      const suite = require(file);
       const name = path.relative(__dirname, file);
+      // A test file that throws at require time (a missing module, a syntax
+      // error) used to take down the whole runner with a raw stack trace,
+      // hiding every other result. Report it as a failure like anything else.
+      let suite;
+      try {
+        suite = require(file);
+      } catch (e) {
+        fail++;
+        failures.push(`${name} :: <could not load>\n       ${e.message.split('\n')[0]}`);
+        console.log(`  FAIL ${name} :: could not load — ${e.message.split('\n')[0]}`);
+        continue;
+      }
       for (const [label, fn] of Object.entries(suite)) {
         try {
           await fn();
