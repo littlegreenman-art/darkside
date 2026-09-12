@@ -90,8 +90,13 @@ rig.add(camera);
 scene.add(rig);
 
 /* --- lighting: 3 shadow casters instead of the original 11 -------------- */
-scene.add(new THREE.AmbientLight(0x16292b, 0.55));
+const ambientLight = new THREE.AmbientLight(0x16292b, 0.55);
+const AMBIENT_BASE = ambientLight.intensity;
+scene.add(ambientLight);
 const keyLights = [];
+const KEY_BASE = 1.15;        // per-light calm intensity, restored by applyDark
+let darkFactor = 1;           // 1 = fully lit, ~0 = the Dark has the corridor
+
 for (let i=0;i<3;i++){
   const l = new THREE.PointLight(0x2bf5ff, 1.15, 34, 2);
   l.position.set(0, 4.5, -10 - i*20);
@@ -456,6 +461,16 @@ function buildSegment(z, opts){
       g.add(strip);
       strips.push(strip);
     }
+
+    // The pool's actual light. The strips are MeshBasicMaterial — they glow but
+    // illuminate nothing, so without this the floor of a "safe pool" is as black
+    // as the dark around it and "stand in the light" has nothing to stand in.
+    // Only lit segments get one, so the light count stays tied to the pools the
+    // Dark actually knows about.
+    const pool = new THREE.PointLight(0xffc98a, 0.85, 15, 2);
+    pool.position.set(0, 3.0, 0);
+    g.add(pool);
+    g.userData.poolLight = pool;
   }
   g.userData.strips = strips;
 
@@ -528,21 +543,55 @@ function syncPools(dark) {
   }
 }
 
+// How much of the corridor's GLOBAL lighting survives, by state. Without this a
+// "surge" only dimmed the strip lights while the three key lights and the
+// ambient term kept the corridor fully navigable — the light budget never
+// actually collapsed, so the Dark was never dark. Spec §2: most sources die.
+function globalLightFactor(state) {
+  return state === 'SURGE' ? 0.07
+       : state === 'TELL'  ? 0.72
+       : state === 'RECOVERY' ? 0.55
+       : 1.0;
+}
+
 function applyDark(dark, dt) {
+  const ease = Math.min(1, 6 * dt);
+
   for (let i = 0; i < segments.length; i++) {
     const s = segments[i];
     if (!s.strips || !s.strips.length) continue;
     const b = dark.poolBrightness('seg' + i);
     for (const strip of s.strips) strip.material.opacity = 0.9 * b;
     if (s.group.userData.spill) s.group.userData.spill.intensity = 0.75 * b;
+    // The pool light is the whole point of a surviving pool: it is the only
+    // thing still lighting floor the player can stand on.
+    if (s.group.userData.poolLight) s.group.userData.poolLight.intensity = 0.85 * b;
   }
-  // The stars blot as the Dark crosses the glass. This is the earliest tell
+
+  // Collapse the global lighting. Eased rather than snapped so the tell reads as
+  // the lights failing rather than a cut to black.
+  const gf = globalLightFactor(dark.state);
+  darkFactor += (gf - darkFactor) * ease;
+  ambientLight.intensity = AMBIENT_BASE * darkFactor;
+  for (let i = 0; i < keyLights.length; i++) {
+    keyLights[i].intensity = KEY_BASE * darkFactor;
+  }
+  // The stars blacken as the Dark crosses the glass. This is the earliest tell
   // in the game and the only one that needs no UI at all.
-  const target = (dark.state === 'BLOT' || dark.state === 'TELL') ? 0.35
-               : (dark.state === 'SURGE') ? 0.08
-               : 1.0;
-  STAR_MAT.opacity += (target - STAR_MAT.opacity) * Math.min(1, 6 * dt);
-  STAR_MAT.transparent = true;
+  //
+  // Drive COLOUR, not opacity. On a MeshBasicMaterial the colour multiplies the
+  // map, so fading it toward black genuinely darkens the starfield. Fading
+  // opacity instead makes the glass *transparent*, revealing the lit scene
+  // behind it — the window would get brighter at exactly the moment the
+  // corridor is supposed to be at its darkest. That matters most in the arena,
+  // which is an entire wall of this material.
+  const k = (dark.state === 'BLOT' || dark.state === 'TELL') ? 0.30
+          : (dark.state === 'SURGE') ? 0.03
+          : 1.0;
+  const c = STAR_MAT.color;
+  c.setRGB(c.r + (k - c.r) * ease,
+           c.g + (k - c.g) * ease,
+           c.b + (k - c.b) * ease);
 }
 
 /* --- exports ------------------------------------------------------------- */
@@ -554,6 +603,7 @@ root.scene = scene;
 root.camera = camera;
 root.rig = rig;
 root.keyLights = keyLights;
+root.ambientLight = ambientLight;
 root.torchLights = torchLights;
 root.muzzleLight = muzzleLight;
 root.TEX = TEX;
@@ -564,4 +614,9 @@ root.ENEMY_MATS = ENEMY_MATS;
 root.segments = segments;
 root.buildSegment = buildSegment;
 root.World = { TEX, G, M, segments, buildSegment, makeStarfield, STAR_MAT, syncPools, applyDark };
+// Live getter, not a snapshot: darkFactor is a primitive, so a plain copy across
+// the module boundary would read stale forever. Must come AFTER root.World is
+// assigned — defining a property on it earlier throws and silently kills every
+// export below it.
+Object.defineProperty(root.World, 'darkFactor', { get: () => darkFactor });
 })(typeof module !== 'undefined' && module.exports ? module.exports : window);

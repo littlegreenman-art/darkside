@@ -78,17 +78,33 @@ module.exports = {
     } finally { p.close(); }
   },
 
+  // The blot is driven by STAR_MAT.color, not opacity: colour multiplies the
+  // map on a MeshBasicMaterial, so fading it toward black darkens the stars.
+  // Fading opacity would make the glass transparent and reveal the lit scene
+  // behind it, which reads as the window getting brighter.
   'the starfield blots before the tell': async () => {
     const p = await launch(gameUrl());
     try {
       await startRun(p);
-      await p.eval(`window.__blot = []; const _o = dark.onStateChange;
-        dark.onStateChange = s => { window.__blot.push([s, World.STAR_MAT.opacity]); if (_o) _o(s); };
-        dark.beginSurge(dark.planSurge({ survivorCount: 1, tellTime: 1.5, surgeTime: 2.0 }))`);
-      await p.sleep(600);
-      const duringBlot = await p.eval(`World.STAR_MAT.opacity`);
-      assert.ok(duringBlot < 0.95,
-        'stars did not dim during BLOT, so the earliest tell is missing: ' + duringBlot);
+      const calm = await p.eval(`World.STAR_MAT.color.r`);
+      assert.ok(calm > 0.9, 'starfield should be at full brightness when calm: ' + calm);
+
+      await p.eval(`dark.beginSurge(dark.planSurge({ survivorCount: 1, tellTime: 1.5, surgeTime: 2.0 }))`);
+      await p.sleep(400);
+
+      // Still inside BLOT (which runs 0.5s) or the very start of TELL — the
+      // point is that the stars are already dimming BEFORE the lights stutter.
+      const duringBlot = await p.eval(`JSON.stringify({
+        state: dark.state, r: World.STAR_MAT.color.r })`);
+      const got = JSON.parse(duringBlot);
+      assert.ok(got.r < 0.9,
+        'stars did not darken during BLOT, so the earliest tell is missing: ' + duringBlot);
+
+      // And by mid-surge the glass should be effectively black, not merely dim.
+      await p.sleep(2000);
+      const duringSurge = await p.eval(`World.STAR_MAT.color.r`);
+      assert.ok(duringSurge < 0.25,
+        'window did not go dark during the surge: ' + duringSurge);
     } finally { p.close(); }
   },
 

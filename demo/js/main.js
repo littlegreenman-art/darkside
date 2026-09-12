@@ -238,7 +238,11 @@ function updatePlayer(dt){
   torchLights.forEach((t,i)=>{
     t.light.position.z = rig.position.z - 15 - Math.floor(i/2)*20;
     t.phase += dt*(7 + Math.random()*5);
-    t.light.intensity = Math.max(0.32, t.base + Math.sin(t.phase)*0.2 + (Math.random()-0.5)*0.08);
+    // main.js owns torch intensity every frame, so the collapse has to be
+    // applied here too — otherwise these six lights keep the corridor lit
+    // straight through a surge and stomp World.applyDark's work.
+    t.light.intensity = Math.max(0.32, t.base + Math.sin(t.phase)*0.2 + (Math.random()-0.5)*0.08)
+                        * World.darkFactor;
   });
   muzzleLight.intensity *= Math.pow(0.0015, dt);   // fast, framerate-independent falloff
 
