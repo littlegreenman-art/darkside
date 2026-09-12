@@ -119,8 +119,17 @@
     d.damageFor = secs => secs >= RAMP_AFTER ? DMG_RAMPED : DMG_BASE;
 
     // Call once per frame with the player's position; returns damage to apply.
+    // Only a SURGE is dangerous. Outside one the corridor's ambient and key
+    // lights are at full, so there is no darkness to stand in — an unlit
+    // segment is a visible warning about where you do not want to be when the
+    // lights go, not a hazard in its own right.
+    //
+    // Without this gate, every segment that rolled unlit was a permanent
+    // damage zone. Pools are radius 6.2 on 10m spacing, so one missing segment
+    // leaves a ~7.6m hole, and a player who did nothing wrong bled out at 67m
+    // with darkState CALM the whole way. Measured, not theorised.
     d.tickPlayer = function (dt, x, z) {
-      if (d.isLit(x, z)) { d.timeInDark = 0; return 0; }
+      if (d.state !== 'SURGE' || d.isLit(x, z)) { d.timeInDark = 0; return 0; }
       d.timeInDark += dt;
       return d.damageFor(d.timeInDark) * dt;
     };

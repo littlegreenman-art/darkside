@@ -326,6 +326,45 @@ matters).
 with the gauntlet in Act 1 and taught immediately. It is the mobility verb the boss
 requires; without it, positioning under a 0.6s tell in Phase 3 is not reasonable.
 
+### Overdrive as a spendable resource — amendment, 2026-09-12
+
+**Status: agreed in playtesting, not yet implemented. Needs its own task.**
+
+As specced, Overdrive is binary: the meter fills, and at 100% you dump the whole
+thing for a fixed six seconds. That makes the meter a countdown to a button
+prompt rather than a resource, and it means a player who has 40% banked has
+nothing at all — the meter is either a full answer or dead weight.
+
+The amendment, from playtesting: **slowing time is a partial Overdrive spend, at
+the player's discretion.** Braking draws continuously from the meter rather than
+being free. A player with a sliver banked can buy half a second of slow to read a
+surge tell or line up one shot; a player saving for the full window simply does
+not brake. The decision "spend a little now or save for a lot later" belongs to
+the player, moment to moment, and it exists at every meter level instead of only
+at 100%.
+
+Why this is the right change:
+
+- It converts the meter from a timer into an economy. Every point has a use, so
+  every kill matters slightly rather than only the kill that tops the bar off.
+- It gives braking a cost. Right now braking is free, which in an auto-runner
+  makes "go slow" strictly safer than "go fast" and flattens the pace the whole
+  design depends on. The original spec worried about exactly this failure mode
+  (§ movement discussion) and solved it with the chasing dark; this solves it a
+  second way, with the player's own resource.
+- It connects two systems that currently do not touch. Overdrive is v2's arcade
+  layer; the Dark is the demo's spine. Spending Overdrive to buy time to read a
+  tell makes them one mechanic instead of two.
+
+Open questions for whoever implements it:
+
+- Drain rate while braking, and whether a full-dump Overdrive remains a separate
+  bound action or is just "brake with a full meter".
+- Whether the slow applies to the world only (as Overdrive does now — player aim
+  and fire rate stay at full speed) or to everything.
+- What the meter looks like when partially spent, so a player can read how much
+  they have left at a glance without taking their eyes off the corridor.
+
 ### Killing the boss
 
 The ending currently gives the player nothing, which is a waste of the only moment in
