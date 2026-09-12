@@ -85,6 +85,12 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') jump();
   if (e.code === 'KeyR')  startReload();
   if (e.code === 'KeyQ')  startOverdrive();
+  // Dash: KeyE always triggers it. ShiftLeft is dual-bound — in free mode
+  // (antechamber/ossuary/arena) it's the dash; in rails mode (corridor) it's
+  // read continuously as sprint by Player.update, so it must NOT also fire
+  // a dash there or holding it would drain both charges in ~2 seconds.
+  if (e.code === 'KeyE') Player.dash();
+  if (e.code === 'ShiftLeft' && Player.mode === Player.MODE_FREE) Player.dash();
   // ESC only ever pauses. The browser releases pointer lock on ESC too, and a
   // toggle here would re-request the lock in the same tick — which Chrome
   // rejects, leaving the game un-paused with no cursor.
@@ -222,6 +228,7 @@ function shoot(){
 }
 
 function damagePlayer(amount, isContact){
+  if (Player.iFrames > 0) return;   // dash i-frames absorb everything
   if (game.over) return;
   // Contact damage is continuous; i-frames only gate the *feedback* so the
   // screen isn't strobing 60 times a second while a crawler chews on you.
@@ -238,6 +245,196 @@ function damagePlayer(amount, isContact){
   if (game.health <= 0){ game.health = 0; gameOver(); }
 }
 
+/* ----------------------------------------------------------------------------
+   15. MOVEMENT CONTROLLER — two modes on one object.
+   MODE_FREE: camera-relative WASD, for the antechamber, ossuary and the boss
+   arena — quiet rooms where being carried forward would be absurd.
+   MODE_RAILS: the corridor auto-runner, forward-locked with a strafe throttle
+   — this is the original v2 movement, ported verbatim into a branch here.
+   The switch between the two is a deliberate story beat (spec 3), not a
+   hidden implementation detail.
+
+   Dash: 2 charges, 1.2s recharge per charge, 0.22s of i-frames. It exists
+   because Phase 3 of the boss fight gives the player a 0.6s tell to reposition
+   into a shrinking pool of light — without a burst of speed and a moment of
+   invulnerability that ask is not survivable. Phase-dash (granted by the
+   game's ending, Task 14) additionally suppresses Dark attrition for the
+   duration of the dash, so a well-timed dash can carry the player through
+   darkness a normal dash could not.
+---------------------------------------------------------------------------- */
+const MODE_FREE = 'free', MODE_RAILS = 'rails';
+
+const Player = {
+  MODE_FREE, MODE_RAILS,
+  mode: MODE_RAILS,
+  dashMax: 2,
+  dashCharges: 2,
+  dashCooldown: 1.2,
+  _recharge: 0,
+  iFrames: 0,
+  phaseDash: false,
+  _dashTime: 0,
+
+  setMode(m){ this.mode = m; },
+  grantPhaseDash(){ this.phaseDash = true; },
+
+  // Consumes a charge, grants 0.22s of i-frames and a speed burst along
+  // whatever direction the player is currently moving (or forward, if none).
+  // No-op — not a negative-charge crash — only when no charge is available
+  // (per the task-5 interface contract). Calling it again while already
+  // mid-dash is allowed: it simply re-arms the burst/i-frame window and
+  // spends another charge, so a player with 2 charges can chain them back
+  // to back for a longer escape.
+  dash(){
+    if (this.dashCharges <= 0) return false;
+    this.dashCharges--;
+    this._dashTime = 0.22;
+    this.iFrames = 0.22;
+    if (root.Sound && root.Sound.dash) root.Sound.dash();
+    return true;
+  },
+
+  // True only while the player is mid-dash AND holds the phase-dash upgrade —
+  // the sole condition under which the Dark does not bite (see main.js's
+  // frame loop, which reads this before calling dark.tickPlayer).
+  immuneToDark(){ return this.phaseDash && this._dashTime > 0; },
+
+  update(dt, keys){
+    const g = root.game, rig = root.rig, T = root.T;
+    keys = keys || root.keys || {};
+
+    // Dash / i-frame timers and charge recharge. Deliberately driven by the
+    // raw per-frame dt, not the bullet-time-scaled mdt below: Overdrive slows
+    // the world, not the player's own reflexes or their dash's cooldown.
+    if (this.iFrames > 0)   this.iFrames -= dt;
+    if (this._dashTime > 0) this._dashTime -= dt;
+    if (this.dashCharges < this.dashMax){
+      this._recharge += dt;
+      if (this._recharge >= this.dashCooldown){ this._recharge = 0; this.dashCharges++; }
+    }
+    const boost = this._dashTime > 0 ? 3.4 : 1;
+
+    // Bullet time has to slow the player's MOVEMENT too — only aim, fire rate
+    // and reload stay at full speed (ported from the v2 updatePlayer this
+    // replaces).
+    const mdt = dt * g.timeScale;
+
+    let wantX = 0, wantZ = 0;
+    if (keys['KeyA'] || keys['ArrowLeft'])  wantX -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) wantX += 1;
+
+    let moveSpeed = 0;   // used below to pace footsteps / weapon bob
+
+    if (this.mode === MODE_FREE){
+      if (keys['KeyW'] || keys['ArrowUp'])   wantZ -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) wantZ += 1;
+      const sp = T.walkSpeed * boost;
+      // Movement is camera-relative so W always means "the way I'm looking".
+      const cyaw = camera.rotation.y;
+      const fx = -Math.sin(cyaw), fz = -Math.cos(cyaw);
+      const rx =  Math.cos(cyaw), rz = -Math.sin(cyaw);
+      const mag = Math.hypot(wantX, wantZ);
+      rig.position.x += (fx * -wantZ + rx * wantX) * sp * mdt;
+      rig.position.z += (fz * -wantZ + rz * wantX) * sp * mdt;
+      moveSpeed = mag * sp;
+    } else {
+      // Rails: forward run + gradual speed ramp (v2 section 1, unchanged).
+      g.speed = Math.min(T.runSpeedMax, T.runSpeed + Math.floor(g.distance/100)*T.runSpeedRamp);
+      const sprint = keys['ShiftLeft'] || keys['ShiftRight'];
+      const brake  = keys['KeyS'] || keys['ArrowDown'];
+      const thr = brake ? T.brakeMul : (sprint ? T.sprintMul : 1);
+      const fwd = Math.max(0, g.speed * thr * boost);
+      rig.position.z -= fwd * mdt;
+      g.distance     += fwd * mdt;
+      moveSpeed = fwd;
+
+      // Strafe with acceleration so direction changes have weight.
+      const target = wantX * T.strafeSpeed;
+      g.vx += (target - g.vx) * Math.min(1, T.strafeAccel * dt);
+      rig.position.x += g.vx * mdt;
+      const lim = T.hallWidth/2 - 1;
+      if (rig.position.x < -lim){ rig.position.x = -lim; g.vx = 0; }
+      if (rig.position.x >  lim){ rig.position.x =  lim; g.vx = 0; }
+    }
+
+    // Jump / gravity — unchanged, lifted verbatim from the v2 updatePlayer.
+    if (!g.grounded){
+      g.vy += T.gravity*mdt;
+      rig.position.y += g.vy*mdt;
+      if (rig.position.y > T.eyeHeight + T.jumpCeiling){
+        rig.position.y = T.eyeHeight + T.jumpCeiling;
+        g.vy = Math.min(g.vy, 0);
+      }
+      if (rig.position.y <= T.eyeHeight){
+        rig.position.y = T.eyeHeight; g.vy = 0; g.grounded = true; Sound.land(); addShake(0.05);
+      }
+    }
+
+    // Footsteps, paced to actual speed — unchanged.
+    if (g.grounded){
+      g.stepTimer -= mdt * (moveSpeed/T.runSpeed);
+      if (g.stepTimer <= 0){ Sound.step(); g.stepTimer = 0.34; }
+    }
+
+    // Camera roll into the strafe + head bob — unchanged.
+    const roll = -(g.vx/T.strafeSpeed) * 0.055;
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+    camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, 8*dt);
+
+    const bobAmp = g.grounded ? 0.022 : 0;
+    wpn.bobT += dt * (moveSpeed*1.5);
+    const bobX = Math.cos(wpn.bobT)*bobAmp, bobY = Math.abs(Math.sin(wpn.bobT))*bobAmp;
+
+    // Screen shake decays exponentially; applied as a camera-local offset so
+    // it can never contaminate the player's real position — unchanged.
+    g.shake = Math.max(0, g.shake - g.shakeDecay*g.shake*dt - 0.02*dt);
+    const sh = g.shake;
+    camera.position.set(
+      bobX + (Math.random()-0.5)*sh,
+      bobY + (Math.random()-0.5)*sh,
+      (Math.random()-0.5)*sh*0.5
+    );
+
+    // Recycle corridor segments behind the player — unchanged. Harmless (and
+    // effectively a no-op, since z rarely gets that far ahead) in free mode.
+    for (const s of segments){
+      if (s.z > rig.position.z + T.segLength*1.5){
+        let furthest = Infinity;
+        for (const o of segments) if (o.z < furthest) furthest = o.z;
+        s.z = furthest - T.segLength;
+        s.group.position.z = s.z;
+        World.syncPools(dark);
+      }
+    }
+
+    // Lights follow the player — unchanged.
+    keyLights.forEach((l,i)=> l.position.z = rig.position.z - 10 - i*20);
+    torchLights.forEach((t,i)=>{
+      t.light.position.z = rig.position.z - 15 - Math.floor(i/2)*20;
+      t.phase += dt*(7 + Math.random()*5);
+      // main.js owns torch intensity every frame, so the collapse has to be
+      // applied here too — otherwise these six lights keep the corridor lit
+      // straight through a surge and stomp World.applyDark's work.
+      t.light.intensity = Math.max(0.32, t.base + Math.sin(t.phase)*0.2 + (Math.random()-0.5)*0.08)
+                          * World.darkFactor;
+    });
+    muzzleLight.intensity *= Math.pow(0.0015, dt);   // fast, framerate-independent falloff
+
+    // Animate emergency strip lights in nearby segments only — unchanged.
+    const stripTime = performance.now()*0.001;
+    for (const s of segments){
+      const strips = s.group.userData.strips;
+      if (!strips || !strips.length) continue;
+      if (Math.abs(s.z - rig.position.z) > 40) continue;
+      const t = stripTime + s.z*0.37;
+      const dip = (Math.sin(t*11.3) > 0.982 || Math.sin(t*27.1 + 1.7) > 0.99);
+      const k = dip ? 0.15 + Math.random()*0.25 : 1;
+      for (let i=0;i<strips.length;i++) strips[i].scale.y = 0.09*k;
+    }
+  }
+};
+
 root.weapon = weapon;
 root.wpn = wpn;
 root.keys = keys;
@@ -250,4 +447,5 @@ root.startReload = startReload;
 root.finishReload = finishReload;
 root.shoot = shoot;
 root.damagePlayer = damagePlayer;
+root.Player = Player;
 })(typeof module !== 'undefined' && module.exports ? module.exports : window);

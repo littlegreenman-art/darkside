@@ -20,6 +20,11 @@ const T = {
   runSpeedMax:    15.5,
   runSpeedRamp:   0.7,    // added per 100m
   sprintMul:      1.45,
+  // Free-mode WASD walk speed (antechamber, ossuary, arena) and the throttle
+  // multiplier for holding back on the rails (corridor) — added for Task 5's
+  // dual-mode controller.
+  walkSpeed:      5.2,
+  brakeMul:       0.35,
   strafeSpeed:    7.2,
   strafeAccel:    40,     // smoothing, higher = snappier
   jumpVelocity:   9.0,    // was 0.15/frame

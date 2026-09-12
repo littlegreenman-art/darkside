@@ -89,6 +89,12 @@ function resetRun(){
   endOverdrive(true);      // restores fog, light colour and the music mix
   updateArcadeHUD();
   rig.position.set(0, T.eyeHeight, 0);
+  // Rails is the mode the corridor always opens in; a later task switches to
+  // MODE_FREE for the antechamber/ossuary/arena beats. Dash state resets too,
+  // so dying mid-cooldown never carries a missing charge into the next run.
+  Player.setMode(Player.MODE_RAILS);
+  Player.dashCharges = Player.dashMax;
+  Player.iFrames = 0; Player._dashTime = 0; Player._recharge = 0;
   yaw = pitch = 0;
   camera.position.set(0,0,0);
   camera.rotation.set(0,0,0);
@@ -159,112 +165,10 @@ $('pause').addEventListener('click', e => { if (e.target.id !== 'quitButton') re
 
 /* ----------------------------------------------------------------------------
    17. PER-FRAME UPDATE
+   Player movement (both modes) and the dash now live in Player.update()
+   (player.js) — see the call in frame() below. This file keeps only the
+   weapon viewmodel and world/enemy/pickup update passes.
 ---------------------------------------------------------------------------- */
-function updatePlayer(dt){
-  // Forward run + gradual speed ramp
-  game.speed = Math.min(T.runSpeedMax, T.runSpeed + Math.floor(game.distance/100)*T.runSpeedRamp);
-  const sprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && game.grounded;
-  const speed = game.speed * (sprinting ? T.sprintMul : 1);
-  // Bullet time has to slow the player's MOVEMENT too — only aim, fire rate and
-  // reload stay at full speed. Running past the enemies you are trying to chain
-  // would defeat the entire point of the power.
-  const mdt = dt * game.timeScale;
-  rig.position.z -= speed*mdt;
-  game.distance  += speed*mdt;
-
-  // Strafe with acceleration so direction changes have weight
-  let want = 0;
-  if (keys['KeyA'] || keys['ArrowLeft'])  want -= 1;
-  if (keys['KeyD'] || keys['ArrowRight']) want += 1;
-  const target = want * T.strafeSpeed;
-  game.vx += (target - game.vx) * Math.min(1, T.strafeAccel*dt);
-  rig.position.x += game.vx*mdt;
-  const lim = T.hallWidth/2 - 1;
-  if (rig.position.x < -lim){ rig.position.x = -lim; game.vx = 0; }
-  if (rig.position.x >  lim){ rig.position.x =  lim; game.vx = 0; }
-
-  // Jump / gravity
-  if (!game.grounded){
-    game.vy += T.gravity*mdt;
-    rig.position.y += game.vy*mdt;
-    if (rig.position.y > T.eyeHeight + T.jumpCeiling){
-      rig.position.y = T.eyeHeight + T.jumpCeiling;
-      game.vy = Math.min(game.vy, 0);
-    }
-    if (rig.position.y <= T.eyeHeight){
-      rig.position.y = T.eyeHeight; game.vy = 0; game.grounded = true; Sound.land(); addShake(0.05);
-    }
-  }
-
-  // Footsteps, paced to actual speed
-  if (game.grounded){
-    game.stepTimer -= mdt * (speed/T.runSpeed);
-    if (game.stepTimer <= 0){ Sound.step(); game.stepTimer = 0.34; }
-  }
-
-  // Camera roll into the strafe + head bob
-  const roll = -(game.vx/T.strafeSpeed) * 0.055;
-  camera.rotation.y = yaw;
-  camera.rotation.x = pitch;
-  camera.rotation.z += (roll - camera.rotation.z) * Math.min(1, 8*dt);
-
-  const bobAmp = game.grounded ? 0.022 : 0;
-  wpn.bobT += dt * (speed*1.5);
-  const bobX = Math.cos(wpn.bobT)*bobAmp, bobY = Math.abs(Math.sin(wpn.bobT))*bobAmp;
-
-  // Screen shake decays exponentially; applied as a camera-local offset so it
-  // can never contaminate the player's real position.
-  game.shake = Math.max(0, game.shake - game.shakeDecay*game.shake*dt - 0.02*dt);
-  const sh = game.shake;
-  camera.position.set(
-    bobX + (Math.random()-0.5)*sh,
-    bobY + (Math.random()-0.5)*sh,
-    (Math.random()-0.5)*sh*0.5
-  );
-
-  // Recycle corridor segments behind the player
-  for (const s of segments){
-    if (s.z > rig.position.z + T.segLength*1.5){
-      let furthest = Infinity;
-      for (const o of segments) if (o.z < furthest) furthest = o.z;
-      s.z = furthest - T.segLength;
-      s.group.position.z = s.z;
-      World.syncPools(dark);
-    }
-  }
-
-  // Lights follow the player
-  keyLights.forEach((l,i)=> l.position.z = rig.position.z - 10 - i*20);
-  torchLights.forEach((t,i)=>{
-    t.light.position.z = rig.position.z - 15 - Math.floor(i/2)*20;
-    t.phase += dt*(7 + Math.random()*5);
-    // main.js owns torch intensity every frame, so the collapse has to be
-    // applied here too — otherwise these six lights keep the corridor lit
-    // straight through a surge and stomp World.applyDark's work.
-    t.light.intensity = Math.max(0.32, t.base + Math.sin(t.phase)*0.2 + (Math.random()-0.5)*0.08)
-                        * World.darkFactor;
-  });
-  muzzleLight.intensity *= Math.pow(0.0015, dt);   // fast, framerate-independent falloff
-
-  // Animate emergency strip lights in nearby segments only. A stutter, not a
-  // flicker: steady most of the time, with brief irregular dips like a
-  // failing ballast — reads as electrical, not as a candle.
-  const stripTime = performance.now()*0.001;
-  for (const s of segments){
-    const strips = s.group.userData.strips;
-    if (!strips || !strips.length) continue;
-    if (Math.abs(s.z - rig.position.z) > 40) continue;
-    const t = stripTime + s.z*0.37;
-    // Two independent thresholded sine waves at unrelated frequencies:
-    // almost always both are below threshold (full brightness), and only
-    // rarely does one spike, producing a short, irregular dip rather than a
-    // smooth pulse.
-    const dip = (Math.sin(t*11.3) > 0.982 || Math.sin(t*27.1 + 1.7) > 0.99);
-    const k = dip ? 0.15 + Math.random()*0.25 : 1;
-    for (let i=0;i<strips.length;i++) strips[i].scale.y = 0.09*k;
-  }
-}
-
 function updateWeapon(dt){
   wpn.recoil = Math.max(0, wpn.recoil - dt*7);
   wpn.sway.multiplyScalar(Math.pow(0.002, dt));
@@ -373,7 +277,7 @@ function frame(now){
                         fpsAccum = 0; fpsFrames = 0; }
 
   if (game.running && !game.paused && !game.over && !game.choosing){
-    updatePlayer(dt);
+    Player.update(dt, keys);
     // The surge clock runs on the RAW (unclamped) delta, not the movement/
     // damage-safe clamped one: a rendering hitch is a reason to protect the
     // player from a physics glitch (falling through the floor, eating a full
@@ -383,7 +287,9 @@ function frame(now){
     // takes longer than the 50ms clamp threshold to render.
     dark.update(rawDt);
     World.applyDark(dark, dt);
-    const bite = dark.tickPlayer(dt, rig.position.x, rig.position.z);
+    // Phase dash (Task 14 reward) suppresses Dark attrition for the duration
+    // of the dash only — see Player.immuneToDark().
+    const bite = Player.immuneToDark() ? 0 : dark.tickPlayer(dt, rig.position.x, rig.position.z);
     if (bite > 0) {
       game.health -= bite;
       $('damageFlash').style.opacity = '0.35';
@@ -421,7 +327,6 @@ root.resetRun = resetRun;
 root.pauseGame = pauseGame;
 root.resumeGame = resumeGame;
 root.gameOver = gameOver;
-root.updatePlayer = updatePlayer;
 root.updateWeapon = updateWeapon;
 root.updateWorld = updateWorld;
 root.frame = frame;

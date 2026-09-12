@@ -119,6 +119,7 @@ const Sound = {
     [523.25, 659.25, 783.99].forEach((f,i)=> this.tone('triangle', f, f, 0.16, 0.13, i*0.06));
   },
   jump(){ this.burst(0.14, 0.10, 'bandpass', 700, 1600, 1.4); this.tone('sine', 260, 420, 0.10, 0.07); },
+  dash(){ this.burst(0.18, 0.26, 'bandpass', 900, 2600, 1.2); this.tone('sine', 320, 620, 0.16, 0.10); },
   land(){ this.burst(0.10, 0.20, 'lowpass', 600, 140, 1); this.tone('sine', 120, 55, 0.12, 0.16); },
   // A narrow bandpass on white noise throws away most of the energy, so the
   // gain here has to be far higher than it looks to sit under the gunfire.
