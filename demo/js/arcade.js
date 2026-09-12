@@ -91,7 +91,11 @@ function updateArcadeHUD(){
   $('rank').textContent = ARC.ranks[game.rankIdx][1];
   $('rank').className = 'r' + game.rankIdx;
   $('odFill').style.width = game.od + '%';
-  $('odBar').style.opacity = (game.od < 1 && !game.odActive) ? '0.35' : '1';
+  // This runs every frame regardless of act, so it — not HUD.reveal() — is
+  // the single owner of odBar's opacity. Forced to 0 until the player has
+  // the gauntlet (Act 1 has no overdrive to charge), then the pre-Task-7
+  // behaviour: dim while charging, full once ready or active.
+  $('odBar').style.opacity = !game.hasGauntlet ? '0' : (game.od < 1 && !game.odActive) ? '0.35' : '1';
   $('odBar').classList.toggle('ready', game.od >= 100 && !game.odActive);
   $('odBar').classList.toggle('active', game.odActive);
 }

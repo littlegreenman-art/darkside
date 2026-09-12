@@ -34,6 +34,26 @@ function hitmarker(isKill){
 }
 function addShake(amount){ game.shake = Math.min(0.55, game.shake + amount); }
 
+// The combat HUD is invisible until the player has something worth a HUD
+// for. #hud, #crosshair and #rankBox all start at opacity 0 as an INLINE
+// attribute in index.html (not a stylesheet rule) so this fade — and the
+// test that checks #hud specifically — both read and write the same
+// property. Called once, from Antechamber.takeGauntlet().
+//
+// #comboBox and #odBar are deliberately NOT faded here even though they
+// start at the same inline 0: arcade.js's updateArcadeHUD() already writes
+// their opacity every single frame from game state (comboBox from
+// game.combo, odBar gated on game.hasGauntlet — see its comment there), so
+// fading them here would just lose a fight with that per-frame write one
+// frame later. One property, one owner.
+function revealHUD(){
+  ['hud', 'crosshair', 'rankBox'].forEach(id => {
+    const el = $(id);
+    el.style.transition = 'opacity .6s ease';
+    el.style.opacity = '1';
+  });
+}
+
 let _lastToast = '', _lastToastAt = 0;
 function toast(text, kind){
   // Two identical warnings stacked on top of each other reads as a bug, not
@@ -69,5 +89,5 @@ root.hitmarker = hitmarker;
 root.addShake = addShake;
 root.toast = toast;
 root.showPopup = showPopup;
-root.HUD = { updateHUD, flashDamage, hitmarker, addShake, toast, showPopup };
+root.HUD = { updateHUD, flashDamage, hitmarker, addShake, toast, showPopup, reveal: revealHUD };
 })(typeof module !== 'undefined' && module.exports ? module.exports : window);

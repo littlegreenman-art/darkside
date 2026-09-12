@@ -11,6 +11,7 @@ module.exports = {
       await p.eval(`document.getElementById('startButton').click()`);
       await p.sleep(600);
       const result = await p.eval(`(function(){
+        game.hasGauntlet = true;   // Task 7: shoot() is a no-op until Act 1 hands it over
         game.perks.split = 2; recomputeBuild();
         game.fireTimer = 0; game.reloading = 0; game.ammo = game.stat.magSize;
         const before = game.bullets.length;

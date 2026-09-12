@@ -21,6 +21,11 @@ module.exports = {
     try {
       await p.eval(`document.getElementById('startButton').click()`);
       await p.sleep(600);
+      // Task 7: the run now opens on the unarmed Act 1 antechamber, where
+      // shoot() is a deliberate no-op. This test is a generic combat smoke
+      // test, not an Act 1 test, so hand it the gauntlet directly rather than
+      // making it walk to the plinth first.
+      await p.eval(`game.hasGauntlet = true`);
       await p.eval(`window.__d = setInterval(() => {
         const cv = document.getElementById('gameCanvas');
         cv.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));

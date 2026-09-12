@@ -19,6 +19,11 @@ const game = {
   lastSpawnAt:0, nextMilestone:FIRST_RITE, stepTimer:0, heartTimer:0,
   shake:0, shakeDecay:6,
   perks:{}, stat:null, choosing:false, riteCount:0,
+  // Act 1 (antechamber.js): true only after the player has taken the
+  // gauntlet from its plinth; shoot() (player.js) is a no-op until then.
+  // cocoonsShot counts toward the three inert targets Act 1 asks the player
+  // to fire on before the act will let them past the gap.
+  hasGauntlet:false, cocoonsShot:0,
 };
 // Exported immediately, not at the bottom of the file with everything else:
 // this file's own top-level code below (the trailing updateHUD() call in the
@@ -45,6 +50,86 @@ window.dark = dark;
 World.syncPools(dark);
 
 /* ----------------------------------------------------------------------------
+   ACTS — the demo's five-act spine (spec §3). Only ANTECHAMBER is real in
+   this task; FORK/RUN/ARENA/ENDING are the stubs later tasks fill in, kept
+   here (rather than left out) so Acts' strict-order/single-visit check has
+   somewhere legal to advance to once Act 1 ends.
+---------------------------------------------------------------------------- */
+// The endless corridor (world.js's `segments`, plus its key/torch lights) is
+// built once at load and never torn down — Act 3 (Task 10) reuses it as-is.
+// It occupies the same z 0..-26 the antechamber sits in, so for the length of
+// Act 1 it has to be physically out of the way: parked far below the room by
+// a plain y-offset, which also pushes its point lights (finite `distance`)
+// out of range of the antechamber, and undone on exit. z bookkeeping (`s.z`,
+// used by the recycle logic in Player.update) is untouched throughout.
+const CORRIDOR_PARK_Y = -400;
+function parkCorridor(offset) {
+  segments.forEach(s => { s.group.position.y += offset; });
+  keyLights.forEach(l => { l.position.y += offset; });
+  torchLights.forEach(t => { t.light.position.y += offset; });
+}
+
+const acts = Acts.create({
+  ORDER: ['ANTECHAMBER', 'FORK', 'RUN', 'ARENA', 'ENDING'],
+  ANTECHAMBER: {
+    enter() {
+      // Free walk, unarmed, no dash — everything Act 1 hands the player has
+      // to be earned inside it. dashCharges is forced to 0 here rather than
+      // trusted to already be there: resetRun() (which just ran) sets it to
+      // dashMax for the corridor's benefit, and the gap ahead only teaches
+      // anything if the dash truly isn't available until the gauntlet is.
+      Player.setMode(Player.MODE_FREE);
+      Player.dashCharges = 0;
+      parkCorridor(CORRIDOR_PARK_Y);
+      Antechamber.build();
+      rig.position.set(0, T.eyeHeight, 0);
+      game.hasGauntlet = false; game.cocoonsShot = 0;
+      // The omen surge (spec §3 beat 1): timed to land well after the player
+      // has had a chance to start walking, but with most of Act 1 still
+      // ahead of them — a warning shown early enough to matter later.
+      setTimeout(() => Antechamber.triggerOmenSurge(), 12000);
+    },
+    update(dt) {
+      // The room's own dim fixtures (antechamber.js) collapse with the same
+      // World.darkFactor the corridor's key lights use, so the omen surge
+      // dims the WHOLE room, not just the parts World.applyDark already
+      // knows about. World.applyDark itself can't do this — it has no idea
+      // the antechamber's lights exist.
+      if (Antechamber.roomLights) {
+        for (const l of Antechamber.roomLights) l.intensity = l.userData.baseIntensity * World.darkFactor;
+      }
+
+      // The gap can only be crossed while dashing. Player.dash() is a
+      // separate system that knows nothing about room geometry, so this is
+      // the one place that enforces it: stepping into the void on foot just
+      // holds the player at the near edge, same as walking into a wall.
+      const gap = Antechamber.gap;
+      if (gap && rig.position.z < gap.near && rig.position.z > gap.far && Player._dashTime <= 0) {
+        rig.position.z = gap.near;
+      }
+
+      // Proximity pickup: the gauntlet is taken by walking up to it, not by
+      // a keypress that would need a prompt on screen to discover.
+      if (!game.hasGauntlet) {
+        const p = Antechamber.plinthPos;
+        const dx = rig.position.x - p.x, dz = rig.position.z - p.z;
+        if (dx*dx + dz*dz < Antechamber.PICKUP_RADIUS*Antechamber.PICKUP_RADIUS) Antechamber.takeGauntlet();
+      }
+
+      // Advance once the player has the gauntlet, has shot all three
+      // cocoons, and has crossed the gap under their own power.
+      if (game.hasGauntlet && game.cocoonsShot >= 3 && rig.position.z < -24) acts.advance();
+    },
+    exit() { Antechamber.teardown(); parkCorridor(-CORRIDOR_PARK_Y); }
+  },
+  FORK:  { enter() {}, update() {}, exit() {} },   // Task 8
+  RUN:   { enter() {}, update() {}, exit() {} },   // Task 10
+  ARENA: { enter() {}, update() {}, exit() {} },   // Task 12
+  ENDING:{ enter() {}, update() {}, exit() {} }    // Task 14
+});
+window.acts = acts;
+
+/* ----------------------------------------------------------------------------
    16. FLOW: start / pause / death / restart
 ---------------------------------------------------------------------------- */
 function startGame(){
@@ -54,7 +139,11 @@ function startGame(){
   $('gameOver').classList.add('hidden');
   game.running = true; game.paused = false; game.over = false;
   canvas.requestPointerLock();
-  toast('DESCEND', 'good');
+  // acts.advance() from a fresh machine opens ORDER[0] (ANTECHAMBER). Guarded
+  // because retryButton also calls startGame(), and the acts machine is
+  // strictly single-visit per act — re-entering ANTECHAMBER on a retry would
+  // throw. Restarting the act machine itself is a later task's concern.
+  if (acts.current === null) acts.advance();
 }
 
 function resetRun(){
@@ -72,6 +161,7 @@ function resetRun(){
     combo:0, comboTimer:0, mult:1, bestCombo:0,
     od:0, odActive:false, odTimer:0, timeScale:1, rankIdx:0,
     choosing:false, riteCount:0,
+    hasGauntlet:false, cocoonsShot:0,
   });
   // Relic system (ported from v3-requiem): perks reset each run, then the
   // build is recomputed so game.stat exists before anything reads it. With
@@ -101,11 +191,14 @@ function resetRun(){
   segments.forEach((s,i)=>{ s.z = -i*T.segLength; s.group.position.z = s.z; });
   Sound.setIntensity(0);
   $('reloadBar').style.display = 'none';
-  // Seed the corridor far enough ahead that the first contact happens after
-  // the player has had a few seconds to find the controls.
-  for (let i=0;i<3;i++){
-    game.enemies.push(new Enemy(-70 - i*22, 'crawler'));
-  }
+  // No enemy seeding here any more (spec §3, Act 1: "No enemies"). The run
+  // now opens on the antechamber, not the corridor, and resetRun() is called
+  // once at the very start of every run — seeding crawlers here would have
+  // them pathing toward the player (Enemy.update chases rig position every
+  // frame regardless of which act is current) while Act 1 is still supposed
+  // to be completely safe. Corridor enemy spawns belong to the RUN act
+  // (Task 10); ongoing spawns during that act are unaffected — they're
+  // already gated on game.distance, which only advances in rails mode.
   updateHUD();
 }
 
@@ -278,6 +371,11 @@ function frame(now){
 
   if (game.running && !game.paused && !game.over && !game.choosing){
     Player.update(dt, keys);
+    // Act logic (gap clamp, gauntlet pickup, act-advance checks) reads the
+    // player's just-updated position, so it runs immediately after movement
+    // and before anything else — including the surge tick below, so a surge
+    // that lands mid-act sees the current act's own pools already in effect.
+    acts.update(dt);
     // The surge clock runs on the RAW (unclamped) delta, not the movement/
     // damage-safe clamped one: a rendering hitch is a reason to protect the
     // player from a physics glitch (falling through the floor, eating a full

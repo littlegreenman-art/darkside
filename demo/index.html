@@ -51,7 +51,12 @@ canvas#gameCanvas{display:block;cursor:none}
               100%{opacity:0;transform:translate(-50%,-50%) rotate(45deg) scale(1.9)}}
 
 /* ---------- HUD ---------- */
-#hud{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;opacity:.93;
+/* Starting opacity lives as an INLINE attribute on the element itself (see
+   the #hud div below, and #crosshair/#comboBox/#rankBox/#odBar further down),
+   not here — HUD.reveal() (hud.js) fades all five in with a style write, and
+   a test asserts against #hud's element.style.opacity specifically, which
+   only ever reflects an inline value, never a stylesheet rule. */
+#hud{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:20px;
   z-index:70;pointer-events:none;transition:opacity .3s}
 .dial{position:relative;width:68px;height:68px;border-radius:50%;
   background:radial-gradient(circle at 40% 35%,rgba(58,38,22,.92),rgba(16,9,5,.96));
@@ -217,7 +222,12 @@ body.od::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:54;
 <div id="lowHealth"></div>
 <div id="flashbang"></div>
 
-<div id="crosshair">
+<!-- Combat chrome (crosshair below, comboBox/rankBox/odBar further down) all
+     start invisible via the same inline-opacity pattern as #hud: Act 1 has
+     nothing to aim, chain, rank or overdrive with, and a reticle floating in
+     front of an unarmed player undercuts the point of the empty room. All
+     four fade in together in HUD.reveal(), the same moment #hud does. -->
+<div id="crosshair" style="opacity:0">
   <div class="arm v t"></div><div class="arm v b"></div>
   <div class="arm h l"></div><div class="arm h r"></div>
   <div class="dot"></div>
@@ -232,15 +242,15 @@ body.od::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:54;
 <div id="topLeft">DARKSIDE v2 · OVERDRIVE &nbsp; <span id="fps"></span></div>
 <button id="audioBtn">🔊 AUDIO ON</button>
 
-<div id="comboBox">
+<div id="comboBox" style="opacity:0">
   <div id="comboMult">x1</div>
   <div id="comboCount">0 CHAIN</div>
   <div id="comboBar"><i id="comboFill"></i></div>
 </div>
-<div id="rankBox"><div class="rl">RANK</div><div id="rank" class="r0">D</div></div>
-<div id="odBar"><i id="odFill"></i><span>OVERDRIVE &nbsp;·&nbsp; Q</span></div>
+<div id="rankBox" style="opacity:0"><div class="rl">RANK</div><div id="rank" class="r0">D</div></div>
+<div id="odBar" style="opacity:0"><i id="odFill"></i><span>OVERDRIVE &nbsp;·&nbsp; Q</span></div>
 
-<div id="hud">
+<div id="hud" style="opacity:0">
   <div class="dial" id="healthDial"><div class="dial-label">Vitality</div><div class="dial-value" id="health">100</div></div>
   <div class="dial" id="ammoDial"><div class="dial-label">Charge</div><div class="dial-value sm" id="ammo">50/200</div></div>
   <div class="dial"><div class="dial-label">Depth</div><div class="dial-value sm" id="distance">0m</div></div>
@@ -303,6 +313,7 @@ body.od::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:54;
 <script src="js/player.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/acts.js"></script>
+<script src="js/antechamber.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

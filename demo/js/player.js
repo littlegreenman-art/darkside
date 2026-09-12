@@ -172,6 +172,7 @@ function finishReload(){
 }
 
 function shoot(){
+  if (!game.hasGauntlet) return;   // Act 1 is unarmed by design (spec §3, §10.1)
   if (game.over || game.fireTimer > 0 || game.reloading > 0) return;
   if (game.ammo <= 0){
     Sound.dryFire();
@@ -396,15 +397,26 @@ const Player = {
       (Math.random()-0.5)*sh*0.5
     );
 
-    // Recycle corridor segments behind the player — unchanged. Harmless (and
-    // effectively a no-op, since z rarely gets that far ahead) in free mode.
+    // Recycle corridor segments behind the player — unchanged. In the corridor
+    // itself this is a routine bookkeeping pass; in a free-mode room that
+    // shares the corridor's z-range (the antechamber, z 0..-26) the player's
+    // own walking is enough to cross a segment boundary, so this fires for
+    // real here too.
     for (const s of segments){
       if (s.z > rig.position.z + T.segLength*1.5){
         let furthest = Infinity;
         for (const o of segments) if (o.z < furthest) furthest = o.z;
         s.z = furthest - T.segLength;
         s.group.position.z = s.z;
-        World.syncPools(dark);
+        // Only the rails corridor's own pools live on dark's shared list this
+        // way. A free-mode act (antechamber, ossuary, arena) owns dark's
+        // pools directly for the length of its own surges (see
+        // Antechamber.triggerOmenSurge) — re-syncing here regardless of mode
+        // would silently replace an act's surge pool mid-surge with the
+        // corridor's per-segment ones the instant the player crossed a
+        // segment boundary, which is exactly the kind of two-writers bug
+        // that turns a "harmless" surge into a damaging one.
+        if (this.mode === MODE_RAILS) World.syncPools(dark);
       }
     }
 

@@ -159,6 +159,20 @@ const Sound = {
     this.tone('sawtooth', 180, 26, 0.8, 0.22);
   },
 
+  // The game's one celebratory moment (spec §3, "the gauntlet"): everything
+  // else stops, a rising arpeggio resolves upward, and a low tone underneath
+  // gives it weight rather than letting it feel like a mere UI chime. Music
+  // resumes after the beat has been held, on the item-get's own clock — not
+  // the caller's — so nothing but this sound can rush it.
+  itemGet() {
+    this.stopMusic();
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+      this.tone('triangle', f, f, 0.5, 0.16, i * 0.14));
+    this.tone('sine', 130.8, 130.8, 1.6, 0.2, 0.42);
+    this.burst(1.1, 0.10, 'highpass', 2000, 7000, 1, 0.42);
+    setTimeout(() => this.startMusic(), 2600);
+  },
+
   /* --- v2 arcade layer --- */
   // Each multiplier step is a semitone higher: the chain literally rises.
   chainUp(mult){

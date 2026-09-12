@@ -375,6 +375,32 @@ class Bullet {
       }
     }
 
+    // Act 1's cocoons: static, cannot fight back, exist purely to teach fire
+    // + reload with zero risk attached. Not part of game.enemies — they have
+    // no hp, no AI, no death animation — so they get their own small hit test
+    // rather than being shoehorned into Enemy.hit(). Guarded because this
+    // file loads before antechamber.js and Antechamber.cocoons is only ever
+    // non-null while Act 1 is actually live.
+    if (typeof Antechamber !== 'undefined' && Antechamber.cocoons && Antechamber.cocoons.length){
+      for (let i = Antechamber.cocoons.length - 1; i >= 0; i--){
+        const c = Antechamber.cocoons[i];
+        const toC = new THREE.Vector3().subVectors(c.position, this.prev);
+        let t = toC.dot(seg)/segLenSq;
+        t = Math.max(0, Math.min(1, t));
+        const closest = this.prev.clone().addScaledVector(seg, t);
+        const cx = closest.x - c.position.x, cz = closest.z - c.position.z, cy = closest.y - c.position.y;
+        if (Math.hypot(cx, cz) < T.hitRadiusXZ + 0.4 && Math.abs(cy) < T.hitRadiusY){
+          c.parent.remove(c);
+          Antechamber.cocoons.splice(i, 1);
+          game.cocoonsShot++;
+          Particles.emit(c.position.x, c.position.y, c.position.z, 14, 0x4a5540, 4, 1, 0.5);
+          hitmarker(true);
+          Sound.impact();
+          this.remove(); return true;
+        }
+      }
+    }
+
     // Corridor geometry: sparks on walls, ceiling, floor.
     const p = this.mesh.position;
     const hitX = Math.abs(p.x) > T.hallWidth/2 - 0.1;
