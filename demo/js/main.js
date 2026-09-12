@@ -226,18 +226,22 @@ function updatePlayer(dt){
   });
   muzzleLight.intensity *= Math.pow(0.0015, dt);   // fast, framerate-independent falloff
 
-  // Animate torch flames in nearby segments only
+  // Animate emergency strip lights in nearby segments only. A stutter, not a
+  // flicker: steady most of the time, with brief irregular dips like a
+  // failing ballast — reads as electrical, not as a candle.
+  const stripTime = performance.now()*0.001;
   for (const s of segments){
-    const fl = s.group.userData.flames;
-    if (!fl) continue;
+    const strips = s.group.userData.strips;
+    if (!strips || !strips.length) continue;
     if (Math.abs(s.z - rig.position.z) > 40) continue;
-    const k = 1 + Math.sin(performance.now()*0.012 + s.z)*0.22;
-    for (let i=0;i<fl.length;i++){
-      const big = i % 2 === 0;
-      const w = big ? 0.10 : 0.05, h = big ? 0.34 : 0.20;
-      fl[i].scale.set(w*k, h*(2-k), w*k);
-      fl[i].rotation.y += dt*(big ? 3 : -4);
-    }
+    const t = stripTime + s.z*0.37;
+    // Two independent thresholded sine waves at unrelated frequencies:
+    // almost always both are below threshold (full brightness), and only
+    // rarely does one spike, producing a short, irregular dip rather than a
+    // smooth pulse.
+    const dip = (Math.sin(t*11.3) > 0.982 || Math.sin(t*27.1 + 1.7) > 0.99);
+    const k = dip ? 0.15 + Math.random()*0.25 : 1;
+    for (let i=0;i<strips.length;i++) strips[i].scale.y = 0.09*k;
   }
 }
 

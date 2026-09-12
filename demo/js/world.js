@@ -125,81 +125,187 @@ function finishTex(c, repX, repY){
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
-function stoneTexture(){
-  const {c,x,s} = makeCanvas(512);
-  const g = x.createLinearGradient(0,0,s,s);
-  g.addColorStop(0,'#2a4a4a'); g.addColorStop(.5,'#183434'); g.addColorStop(1,'#2a4a4a');
-  x.fillStyle = g; x.fillRect(0,0,s,s);
-  // Masonry courses — gives the walls a readable sense of scale and speed.
-  x.strokeStyle = 'rgba(6,14,14,.65)'; x.lineWidth = 3;
-  const bh = 64;
-  for (let row=0; row*bh<s; row++){
-    const y = row*bh, off = (row%2)*64;
-    x.beginPath(); x.moveTo(0,y); x.lineTo(s,y); x.stroke();
-    for (let bx=off; bx<s; bx+=128){ x.beginPath(); x.moveTo(bx,y); x.lineTo(bx,y+bh); x.stroke(); }
+function hullTexture() {
+  const { c, x, s } = makeCanvas(512);
+  x.fillStyle = '#39434a'; x.fillRect(0, 0, s, s);
+
+  // Plate seams — the horizontal banding is what sells scale and speed.
+  x.strokeStyle = 'rgba(14,18,22,.85)'; x.lineWidth = 3;
+  for (let y = 0; y < s; y += 128) {
+    x.beginPath(); x.moveTo(0, y); x.lineTo(s, y); x.stroke();
+    const off = (y / 128 % 2) * 128;
+    for (let px = off; px < s; px += 256) {
+      x.beginPath(); x.moveTo(px, y); x.lineTo(px, y + 128); x.stroke();
+    }
   }
-  for (let i=0;i<3000;i++){
-    x.fillStyle = `rgba(10,20,20,${Math.random()*0.4})`;
-    x.fillRect(Math.random()*s, Math.random()*s, Math.random()*3, Math.random()*3);
+  // Rivets along every seam.
+  x.fillStyle = 'rgba(20,26,30,.9)';
+  for (let y = 0; y < s; y += 128)
+    for (let px = 8; px < s; px += 22) { x.beginPath(); x.arc(px, y + 6, 2.2, 0, 7); x.fill(); }
+
+  // Stencilled bay markings. Deliberately sparse: two per tile reads as
+  // signage, a dozen reads as wallpaper.
+  x.fillStyle = 'rgba(190,180,120,.30)';
+  x.font = 'bold 26px ui-monospace, Menlo, monospace';
+  x.fillText('BAY 07', 26, 84);
+  x.fillText('D-19',  300, 340);
+
+  // Scorch and staining.
+  for (let i = 0; i < 26; i++) {
+    const px = Math.random() * s, py = Math.random() * s, r = 20 + Math.random() * 48;
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(8,10,12,.5)'); g.addColorStop(1, 'rgba(8,10,12,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
   }
-  for (let i=0;i<170;i++){
-    x.fillStyle = `rgba(22,66,44,${Math.random()*0.32})`;
-    x.beginPath(); x.arc(Math.random()*s, Math.random()*s, Math.random()*9+2, 0, 7); x.fill();
-  }
-  x.strokeStyle = 'rgba(4,9,9,.6)'; x.lineWidth = 1;
-  for (let i=0;i<34;i++){
-    x.beginPath(); let px=Math.random()*s, py=Math.random()*s; x.moveTo(px,py);
-    for (let k=0;k<4;k++){ px += (Math.random()-.5)*90; py += (Math.random()-.5)*90; x.lineTo(px,py); }
-    x.stroke();
+  for (let i = 0; i < 2600; i++) {
+    x.fillStyle = `rgba(16,20,24,${Math.random() * 0.4})`;
+    x.fillRect(Math.random() * s, Math.random() * s, Math.random() * 3, Math.random() * 3);
   }
   return finishTex(c, 2, 2);
 }
-function floorTexture(){
-  const {c,x,s} = makeCanvas(512);
-  x.fillStyle = '#17302f'; x.fillRect(0,0,s,s);
-  x.strokeStyle = 'rgba(8,18,18,.55)'; x.lineWidth = 2;
-  for (let i=0;i<s;i+=64) for (let j=0;j<s;j+=64) x.strokeRect(i,j,64,64);
-  for (let i=0;i<46;i++){
-    const px=Math.random()*s, py=Math.random()*s, r=Math.random()*32+10;
-    const g = x.createRadialGradient(px,py,0,px,py,r);
-    g.addColorStop(0,'rgba(0,46,56,.45)'); g.addColorStop(1,'rgba(0,46,56,0)');
-    x.fillStyle = g; x.beginPath(); x.arc(px,py,r,0,7); x.fill();
+
+function floorPlateTexture() {
+  const { c, x, s } = makeCanvas(512);
+  x.fillStyle = '#2b3237'; x.fillRect(0, 0, s, s);
+  // Diamond tread.
+  x.strokeStyle = 'rgba(16,20,24,.55)'; x.lineWidth = 2;
+  for (let i = -s; i < s * 2; i += 24) {
+    x.beginPath(); x.moveTo(i, 0);     x.lineTo(i + s, s); x.stroke();
+    x.beginPath(); x.moveTo(i + s, 0); x.lineTo(i, s);     x.stroke();
   }
-  for (let i=0;i<2200;i++){
-    x.fillStyle = `rgba(5,15,15,${Math.random()*0.5})`;
-    x.fillRect(Math.random()*s, Math.random()*s, Math.random()*2, Math.random()*2);
+  x.strokeStyle = 'rgba(10,13,16,.8)'; x.lineWidth = 4;
+  for (let i = 0; i < s; i += 128) {
+    x.beginPath(); x.moveTo(0, i); x.lineTo(s, i); x.stroke();
+    x.beginPath(); x.moveTo(i, 0); x.lineTo(i, s); x.stroke();
+  }
+  for (let i = 0; i < 30; i++) {
+    const px = Math.random() * s, py = Math.random() * s, r = 10 + Math.random() * 30;
+    const g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(0,34,40,.4)'); g.addColorStop(1, 'rgba(0,34,40,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
   }
   return finishTex(c, 3, 3);
 }
-function ceilingTexture(){
-  const {c,x,s} = makeCanvas(512);
-  x.fillStyle = '#090909'; x.fillRect(0,0,s,s);
-  for (let i=0;i<130;i++){
-    x.fillStyle = `rgba(24,18,12,${Math.random()*0.3})`;
-    x.fillRect(0, Math.random()*s, Math.random()*s, 1);
+
+function ceilPanelTexture() {
+  const { c, x, s } = makeCanvas(512);
+  x.fillStyle = '#14181b'; x.fillRect(0, 0, s, s);
+  x.strokeStyle = 'rgba(40,48,54,.5)'; x.lineWidth = 2;
+  for (let i = 0; i < s; i += 64) {
+    x.beginPath(); x.moveTo(0, i); x.lineTo(s, i); x.stroke();
+    x.beginPath(); x.moveTo(i, 0); x.lineTo(i, s); x.stroke();
   }
-  for (let i=0;i<220;i++){
-    x.fillStyle = `rgba(15,25,20,${Math.random()*0.4})`;
-    x.beginPath(); x.arc(Math.random()*s, Math.random()*s, Math.random()*5, 0, 7); x.fill();
+  for (let i = 0; i < 180; i++) {
+    x.fillStyle = `rgba(24,30,34,${Math.random() * 0.5})`;
+    x.beginPath(); x.arc(Math.random() * s, Math.random() * s, Math.random() * 5, 0, 7); x.fill();
   }
   return finishTex(c, 2, 2);
 }
-function pipeTexture(){
-  const {c,x,s} = makeCanvas(256);
-  const g = x.createLinearGradient(0,0,s,0);
-  g.addColorStop(0,'#3d4d4d'); g.addColorStop(.5,'#5a6b6b'); g.addColorStop(1,'#3d4d4d');
-  x.fillStyle = g; x.fillRect(0,0,s,s);
-  for (let i=0;i<140;i++){
-    x.fillStyle = `rgba(139,69,19,${Math.random()*0.5})`;
-    x.beginPath(); x.arc(Math.random()*s, Math.random()*s, Math.random()*4, 0, 7); x.fill();
+
+function conduitTexture() {
+  const { c, x, s } = makeCanvas(256);
+  const g = x.createLinearGradient(0, 0, s, 0);
+  g.addColorStop(0, '#2e3940'); g.addColorStop(.5, '#4a565e'); g.addColorStop(1, '#2e3940');
+  x.fillStyle = g; x.fillRect(0, 0, s, s);
+  x.fillStyle = 'rgba(190,150,40,.45)';
+  for (let i = 0; i < s; i += 64) x.fillRect(0, i, s, 3);   // hazard banding
+  for (let i = 0; i < 120; i++) {
+    x.fillStyle = `rgba(120,70,30,${Math.random() * 0.4})`;
+    x.beginPath(); x.arc(Math.random() * s, Math.random() * s, Math.random() * 3, 0, 7); x.fill();
   }
   return finishTex(c, 1, 1);
 }
 
+// The starfield is one shared texture on one shared material, so Task 4 can
+// blot it for every window in the level with a single mutation.
+//
+// Revised after a screenshot review: the original 0.25-0.9px stars vanished
+// once the ACES tonemapper and the ~150px on-screen window size got done
+// with them, and the planet-limb gradient was strong and tall enough to read
+// as a pale grey lightbox rather than a view. Fewer, much bigger stars for
+// contrast; a true-black sky; a dim, crisp-edged sliver of limb low in
+// frame; a faint diagonal streak so the pane reads as glass, not paint.
+// STAR_MAT itself is also marked toneMapped:false (see below) so none of
+// this gets crushed by the renderer's filmic curve.
+function makeStarfield() {
+  const { c, x } = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = 1024; cv.height = 512;
+    return { c: cv, x: cv.getContext('2d') };
+  })();
+  x.fillStyle = '#000000'; x.fillRect(0, 0, 1024, 512);
+
+  // Faint dust — near-invisible on its own, just enough that the field
+  // between the real stars doesn't look perfectly empty.
+  for (let i = 0; i < 500; i++) {
+    const px = Math.random() * 1024, py = Math.random() * 512;
+    const b = 0.10 + Math.random() * 0.16;
+    x.fillStyle = `rgba(${Math.round(180 * b)},${Math.round(195 * b)},255,${b})`;
+    x.fillRect(px, py, 1, 1);
+  }
+
+  // The real stars: few and large enough to survive being shrunk onto a
+  // small on-screen pane. Contrast sells a starfield, not point count.
+  for (let i = 0; i < 460; i++) {
+    const px = Math.random() * 1024, py = Math.random() * 512;
+    const r = 1 + Math.random() * 2;
+    const b = 0.55 + Math.random() * 0.45;
+    x.fillStyle = `rgba(${Math.round(210 * b)},${Math.round(226 * b)},255,${b})`;
+    x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+  }
+
+  // A handful of bright stars with a soft glow halo so at least a few
+  // pinpoints read unmistakably even at a glance.
+  for (let i = 0; i < 22; i++) {
+    const px = Math.random() * 1024, py = Math.random() * 512;
+    const glow = x.createRadialGradient(px, py, 0, px, py, 9);
+    glow.addColorStop(0, 'rgba(255,255,255,.9)');
+    glow.addColorStop(0.3, 'rgba(200,220,255,.35)');
+    glow.addColorStop(1, 'rgba(200,220,255,0)');
+    x.fillStyle = glow; x.beginPath(); x.arc(px, py, 9, 0, 7); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(px, py, 2.2, 0, 7); x.fill();
+  }
+
+  // The limb of whatever this station orbits — a thin, dim sliver low in
+  // frame with a crisp lit edge, not a wash across the whole pane.
+  const g = x.createLinearGradient(0, 460, 0, 512);
+  g.addColorStop(0,    'rgba(50,85,130,0)');
+  g.addColorStop(0.65, 'rgba(60,100,150,.10)');
+  g.addColorStop(1,    'rgba(90,150,200,.25)');
+  x.fillStyle = g; x.beginPath();
+  x.ellipse(512, 620, 900, 160, 0, Math.PI, 0); x.fill();
+  x.strokeStyle = 'rgba(150,195,235,.35)'; x.lineWidth = 1.5;
+  x.beginPath(); x.ellipse(512, 620, 900, 160, 0, Math.PI, 0); x.stroke();
+
+  // A faint diagonal streak — the tell that this is a pane of glass and not
+  // a painted panel.
+  x.save();
+  x.globalCompositeOperation = 'lighter';
+  const streak = x.createLinearGradient(0, 0, 300, 220);
+  streak.addColorStop(0,   'rgba(255,255,255,.05)');
+  streak.addColorStop(0.5, 'rgba(255,255,255,.02)');
+  streak.addColorStop(1,   'rgba(255,255,255,0)');
+  x.fillStyle = streak;
+  x.beginPath();
+  x.moveTo(0, 0); x.lineTo(260, 0); x.lineTo(60, 512); x.lineTo(0, 512);
+  x.closePath(); x.fill();
+  x.restore();
+
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
 const TEX = {
-  stone: stoneTexture(), floor: floorTexture(),
-  ceil:  ceilingTexture(), pipe:  pipeTexture(),
+  hull:       hullTexture(),
+  floorPlate: floorPlateTexture(),
+  ceilPanel:  ceilPanelTexture(),
+  conduit:    conduitTexture(),
+  stars:      makeStarfield()
 };
+
+const STAR_MAT = new THREE.MeshBasicMaterial({ map: TEX.stars, fog: false, transparent: true,
+                                               toneMapped: false });
 
 /* ----------------------------------------------------------------------------
    5. SHARED GEOMETRY + MATERIALS
@@ -217,18 +323,16 @@ const G = {
   torus:    new THREE.TorusGeometry(0.35, 0.05, 8, 18),
 };
 const M = {
-  wall:    new THREE.MeshStandardMaterial({ map:TEX.stone, roughness:.92, metalness:.12 }),
-  floor:   new THREE.MeshStandardMaterial({ map:TEX.floor, roughness:.95, metalness:.05 }),
-  ceil:    new THREE.MeshStandardMaterial({ map:TEX.ceil,  roughness:.9,  metalness:.08 }),
-  pipe:    new THREE.MeshStandardMaterial({ map:TEX.pipe,  roughness:.6,  metalness:.8  }),
+  wall:    new THREE.MeshStandardMaterial({ map:TEX.hull,       roughness:.92, metalness:.12 }),
+  floor:   new THREE.MeshStandardMaterial({ map:TEX.floorPlate, roughness:.95, metalness:.05 }),
+  ceil:    new THREE.MeshStandardMaterial({ map:TEX.ceilPanel,  roughness:.9,  metalness:.08 }),
+  pipe:    new THREE.MeshStandardMaterial({ map:TEX.conduit,    roughness:.6,  metalness:.8  }),
   metal:   new THREE.MeshStandardMaterial({ color:0x3c4c4c, roughness:.7, metalness:.75 }),
   dark:    new THREE.MeshStandardMaterial({ color:0x2a2a2a, roughness:.85, metalness:.4 }),
   support: new THREE.MeshStandardMaterial({ color:0x36464a, roughness:.85, metalness:.3 }),
   glowCyan:new THREE.MeshStandardMaterial({ color:0x00ffff, emissive:0x00ffff, emissiveIntensity:1.6 }),
-  flame:   new THREE.MeshBasicMaterial({ color:0xffaa44, transparent:true, opacity:.85,
-                                         blending:THREE.AdditiveBlending, depthWrite:false }),
-  flameCore:new THREE.MeshBasicMaterial({ color:0xfff0c0, transparent:true, opacity:.9,
-                                          blending:THREE.AdditiveBlending, depthWrite:false }),
+  strip:     new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .9,
+                                           blending: THREE.AdditiveBlending, depthWrite: false }),
   bolt:    new THREE.MeshBasicMaterial({ color:0xaaffff }),
   boltGlow:new THREE.MeshBasicMaterial({ color:0x00e5ff, transparent:true, opacity:.30,
                                          blending:THREE.AdditiveBlending, depthWrite:false }),
@@ -265,7 +369,8 @@ for (const k in ENEMY_TYPES){
    6. LEVEL — streamed corridor segments, recycled forever
 ---------------------------------------------------------------------------- */
 const segments = [];
-function buildSegment(z){
+function buildSegment(z, opts){
+  opts = opts || {};
   const g = new THREE.Group();
   const HW = T.hallWidth, HH = T.hallHeight, SL = T.segLength;
 
@@ -314,22 +419,23 @@ function buildSegment(z){
       }
     }
   }
-  if (Math.random() > 0.5){
-    const flames = [];
-    for (const side of [-1, 1]){
-      const sc = new THREE.Mesh(G.box, M.dark);
-      sc.scale.set(0.3, 0.4, 0.15);
-      sc.position.set(side*(HW/2 - 0.2), 2.5, 0); sc.castShadow = true; g.add(sc);
-      const fl = new THREE.Mesh(G.cone6, M.flame);
-      fl.scale.set(0.10, 0.34, 0.10);
-      fl.position.set(side*(HW/2 - 0.26), 2.68, 0); g.add(fl);
-      const core = new THREE.Mesh(G.cone6, M.flameCore);
-      core.scale.set(0.05, 0.20, 0.05);
-      core.position.set(side*(HW/2 - 0.26), 2.62, 0); g.add(core);
-      flames.push(fl, core);
+  // Emergency strip lighting, replacing the wall torches.
+  const strips = [];
+  if (Math.random() > 0.35) {
+    for (const side of [-1, 1]) {
+      const housing = new THREE.Mesh(G.box, M.dark);
+      housing.scale.set(0.12, 0.16, SL * 0.6);
+      housing.position.set(side * (HW / 2 - 0.12), 2.65, 0);
+      g.add(housing);
+      const strip = new THREE.Mesh(G.box, M.strip);
+      strip.scale.set(0.05, 0.09, SL * 0.55);
+      strip.position.set(side * (HW / 2 - 0.19), 2.65, 0);
+      g.add(strip);
+      strips.push(strip);
     }
-    g.userData.flames = flames;
   }
+  g.userData.strips = strips;
+
   if (Math.random() > 0.6){
     for (const side of [-1, 1]){
       const s = new THREE.Mesh(G.box, M.support);
@@ -338,9 +444,31 @@ function buildSegment(z){
     }
   }
 
+  // The viewport. One wall only, so the corridor keeps an asymmetry that
+  // makes direction readable.
+  let windowMesh = null;
+  if (opts.window) {
+    const frame = new THREE.Mesh(G.box, M.metal);
+    frame.scale.set(0.22, 2.3, SL * 0.8);
+    frame.position.set(-HW / 2 + 0.05, 2.3, 0);
+    g.add(frame);
+
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(SL * 0.74, 1.9), STAR_MAT);
+    glass.rotation.y = Math.PI / 2;
+    glass.position.set(-HW / 2 + 0.16, 2.3, 0);
+    g.add(glass);
+    windowMesh = glass;
+
+    // Starlight spill — the light the Dark must physically cross.
+    const spill = new THREE.PointLight(0x9fc4ff, 0.75, 12, 2);
+    spill.position.set(-HW / 2 + 1.2, 2.2, 0);
+    g.add(spill);
+    g.userData.spill = spill;
+  }
+
   g.position.z = z;
   scene.add(g);
-  return { group:g, z };
+  return { group:g, z, window: windowMesh, strips };
 }
 for (let i=0;i<T.segCount;i++) segments.push(buildSegment(-i*T.segLength));
 
@@ -362,5 +490,5 @@ root.PICKUP_MATS = PICKUP_MATS;
 root.ENEMY_MATS = ENEMY_MATS;
 root.segments = segments;
 root.buildSegment = buildSegment;
-root.World = { TEX, G, M, segments, buildSegment };
+root.World = { TEX, G, M, segments, buildSegment, makeStarfield, STAR_MAT };
 })(typeof module !== 'undefined' && module.exports ? module.exports : window);
