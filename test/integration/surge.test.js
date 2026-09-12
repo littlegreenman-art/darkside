@@ -51,26 +51,18 @@ module.exports = {
       const hurt = await p.eval(`game.health`);
       assert.ok(hurt < 95, 'player took no attrition damage in the dark: ' + hurt);
 
-      // Now stand inside the only surviving pool. The corridor is an
-      // auto-runner — the player cannot stop — so (a) a pool radius has to
-      // outlast the ~7.4 m/s * 2.4s (~18m) the run covers before this
-      // assertion is read, not just the width of a light fixture, and (b)
-      // World.syncPools(dark) — correctly, per the brief — rebuilds every
-      // pool from the live corridor on each segment recycle, which would
-      // silently replace this test's hand-registered 'here' pool with the
-      // real seg* ones the instant the corridor happens to scroll one
-      // segment during the sleep below. Neither issue exists in real
-      // gameplay (real pools are the persistent seg* ids that survive a
-      // resync); both are artifacts of injecting a one-off pool into a
-      // world that keeps moving. Stubbing syncPools for this scenario only
-      // isolates the assertion the same way the starfield test above already
-      // stubs dark.onStateChange. See task-4-report.md for the from-first-
-      // principles trace (confirmed with dark.js alone, no browser) showing
-      // the brief's literal radius: 6 fails even at a perfect, unclamped
-      // 60fps once the corridor is left free to keep resyncing.
-      await p.eval(`World.syncPools = function(){};
+      // Now stand inside the only surviving pool.
+      //
+      // Stop the player first. The corridor is an auto-runner whose speed is
+      // recomputed from distance every frame, so the previous version of this
+      // test compensated by inflating the pool to radius 20 and stubbing
+      // World.syncPools — which left a 2.2m margin against ~17.8m of travel and
+      // tipped over on any framerate wobble. Zeroing the speed caps makes the
+      // assertion deterministic, needs only a realistic pool, and means no
+      // segment recycles, so syncPools never fires and does not need stubbing.
+      await p.eval(`T.runSpeed = 0; T.runSpeedMax = 0; game.speed = 0;
         game.health = 100; dark.cancel(); dark.clearPools();
-        dark.registerPool({ id: 'here', x: rig.position.x, z: rig.position.z, radius: 20 });
+        dark.registerPool({ id: 'here', x: rig.position.x, z: rig.position.z, radius: 8 });
         dark.beginSurge(dark.planSurge({ survivorCount: 1, tellTime: 0.2, surgeTime: 2.0 }))`);
       await p.sleep(2400);
       const safe = await p.eval(`game.health`);

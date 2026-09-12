@@ -298,6 +298,14 @@ function makeStarfield() {
 
   const t = new THREE.CanvasTexture(c);
   t.encoding = THREE.sRGBEncoding;
+  // No mipmaps. Stars are 1-3 pixel dots; each mip level averages them further
+  // into flat grey, and as the surface recedes or tilts the renderer swaps
+  // between levels — so individual stars pop in and out as you move. That is
+  // the twinkling. LinearFilter samples the full-resolution texture always,
+  // which costs a little sharpness at distance and buys a stable starfield.
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  t.magFilter = THREE.LinearFilter;
   // Task 4 screenshot review: viewed from the position a player actually
   // runs past a window in (close, and at a shallow angle — see
   // task-4-report.md), the stars minified into a flat, featureless gradient
@@ -316,8 +324,14 @@ const TEX = {
   stars:      makeStarfield()
 };
 
-const STAR_MAT = new THREE.MeshBasicMaterial({ map: TEX.stars, fog: false, transparent: true,
-                                               toneMapped: false });
+// NOT transparent. It was flagged transparent only because the original plan
+// blotted the stars by animating opacity; that now animates colour instead, so
+// the flag was doing nothing but cost. An opaque material marked transparent
+// still goes into Three.js's depth-sorted transparent queue, and the two panes
+// of a window sit close enough that their sort order flips frame to frame as
+// the camera moves — which reads as flicker. Opaque means depth-tested, which
+// is stable.
+const STAR_MAT = new THREE.MeshBasicMaterial({ map: TEX.stars, fog: false, toneMapped: false });
 
 /* ----------------------------------------------------------------------------
    5. SHARED GEOMETRY + MATERIALS
