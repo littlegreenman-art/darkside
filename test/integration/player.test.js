@@ -44,8 +44,22 @@ module.exports = {
       await p.eval(`Player.dash()`);   // must be a no-op, not negative
       assert.strictEqual(await p.eval(`Player.dashCharges`), 0);
 
-      await p.sleep(1500);
-      assert.ok(await p.eval(`Player.dashCharges`) >= 1, 'dash did not recharge');
+      // Poll rather than sleeping a fixed wall-clock interval. The recharge
+      // accumulates CLAMPED dt, so under headless software rendering (~13fps)
+      // game time advances at roughly 0.64x wall time and a flat 1500ms sleep
+      // yields only ~0.96s against a 1.2s cooldown — the test would race the
+      // framerate rather than test the behaviour. At any playable framerate
+      // clamped dt and real dt are the same thing, so this is an artifact of
+      // the test environment, not something to "fix" in the game.
+      let recharged = false;
+      for (let i = 0; i < 20 && !recharged; i++) {
+        await p.sleep(250);
+        recharged = await p.eval(`Player.dashCharges >= 1`);
+      }
+      assert.ok(recharged,
+        'dash never recharged: ' + await p.eval(`JSON.stringify({
+          charges: Player.dashCharges, recharge: +Player._recharge.toFixed(2),
+          cooldown: Player.dashCooldown })`));
     } finally { p.close(); }
   },
 

@@ -461,8 +461,15 @@ function buildSegment(z, opts){
   // frame stomped the opacity of every other one — for half the extra
   // materials, which matters on this project's swiftshader-backed headless
   // test runs.
+  // Roughly two thirds of segments get lighting. The unlit third is deliberate:
+  // gaps are what make "be standing at a lit segment when the surge lands" a
+  // real demand rather than a formality. But the roll is un-seeded, so the
+  // segment the player SPAWNS on came up dark about a third of the time — and
+  // an unlit spawn means taking Dark attrition at 0m, before the player has
+  // done anything at all. opts.lit forces the roll for segments that must not
+  // be dark.
   const strips = [];
-  if (Math.random() > 0.35) {
+  if (opts.lit === true || (opts.lit !== false && Math.random() > 0.35)) {
     const stripMat = M.strip.clone();
     // A window segment keeps its strip off the glass wall. Screenshot review
     // for Task 4 found the strip housing sitting almost exactly on top of the
@@ -548,7 +555,11 @@ function buildSegment(z, opts){
 // earliest tell (the stars blotting out) has real glass to act on. Task 10's
 // beat generator will take over placement properly later; this just needs to
 // be real and visible now.
-for (let i=0;i<T.segCount;i++) segments.push(buildSegment(-i*T.segLength, { window: i % 3 === 0 }));
+// The first two segments are force-lit: the player spawns on segment 0 and
+// reaches segment 1 within two seconds, and neither should ever start them in
+// the dark. Everything past that rolls normally.
+for (let i=0;i<T.segCount;i++)
+  segments.push(buildSegment(-i*T.segLength, { window: i % 3 === 0, lit: i < 2 ? true : undefined }));
 
 /* ----------------------------------------------------------------------------
    7. THE DARK — wiring the surge state machine into the corridor.
