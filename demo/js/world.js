@@ -293,6 +293,13 @@ function makeStarfield() {
 
   const t = new THREE.CanvasTexture(c);
   t.encoding = THREE.sRGBEncoding;
+  // Task 4 screenshot review: viewed from the position a player actually
+  // runs past a window in (close, and at a shallow angle — see
+  // task-4-report.md), the stars minified into a flat, featureless gradient
+  // without this. Every OTHER texture in this file goes through finishTex(),
+  // which sets this; the starfield builds its own CanvasTexture by hand and
+  // had been left without it.
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
 
@@ -419,15 +426,31 @@ function buildSegment(z, opts){
       }
     }
   }
-  // Emergency strip lighting, replacing the wall torches.
+  // Emergency strip lighting, replacing the wall torches. Every strip in a
+  // segment shares ONE cloned material (cloned once per segment, not once per
+  // strip): Task 4's applyDark() writes one opacity per segment — the
+  // pre-brighten on a surviving pool during TELL, versus a dead pool during
+  // SURGE — and the two strips in a segment always share that same value.
+  // Sharing the clone within a segment (instead of the original global
+  // M.strip, or a fresh clone per strip) fixes the real bug — every strip in
+  // the corridor sharing one material meant the last segment processed each
+  // frame stomped the opacity of every other one — for half the extra
+  // materials, which matters on this project's swiftshader-backed headless
+  // test runs.
   const strips = [];
   if (Math.random() > 0.35) {
-    for (const side of [-1, 1]) {
+    const stripMat = M.strip.clone();
+    // A window segment keeps its strip off the glass wall. Screenshot review
+    // for Task 4 found the strip housing sitting almost exactly on top of the
+    // window in screen space, occluding the earliest and UI-free half of the
+    // surge tell (the starfield blotting out).
+    const sides = opts.window ? [1] : [-1, 1];
+    for (const side of sides) {
       const housing = new THREE.Mesh(G.box, M.dark);
       housing.scale.set(0.12, 0.16, SL * 0.6);
       housing.position.set(side * (HW / 2 - 0.12), 2.65, 0);
       g.add(housing);
-      const strip = new THREE.Mesh(G.box, M.strip);
+      const strip = new THREE.Mesh(G.box, stripMat);
       strip.scale.set(0.05, 0.09, SL * 0.55);
       strip.position.set(side * (HW / 2 - 0.19), 2.65, 0);
       g.add(strip);
@@ -459,6 +482,21 @@ function buildSegment(z, opts){
     g.add(glass);
     windowMesh = glass;
 
+    // A shallow chamfered pane at the window's near (approach) edge. A pane
+    // flush with the side wall is nearly edge-on — and so functionally
+    // invisible — to a player looking down the corridor's centerline, which
+    // Task 4 screenshot review confirmed: at yaw 0 dead-center, the flush
+    // glass above never entered frame at all. Angling a second, shorter pane
+    // partway toward the oncoming player puts a sliver of starfield in a
+    // forward-facing view well before they'd draw level with the window, so
+    // the earliest tell has a chance of being read without turning to look
+    // for it. Shares STAR_MAT, so it blots and recovers in lockstep with
+    // every other window for free.
+    const chamfer = new THREE.Mesh(new THREE.PlaneGeometry(SL * 0.22, 1.9), STAR_MAT);
+    chamfer.rotation.y = Math.PI / 2 - 0.6;
+    chamfer.position.set(-HW / 2 + 0.55, 2.3, SL * 0.34);
+    g.add(chamfer);
+
     // Starlight spill — the light the Dark must physically cross.
     const spill = new THREE.PointLight(0x9fc4ff, 0.75, 12, 2);
     spill.position.set(-HW / 2 + 1.2, 2.2, 0);
@@ -470,7 +508,42 @@ function buildSegment(z, opts){
   scene.add(g);
   return { group:g, z, window: windowMesh, strips };
 }
-for (let i=0;i<T.segCount;i++) segments.push(buildSegment(-i*T.segLength));
+// Roughly every third segment gets a window onto the starfield, so the Dark's
+// earliest tell (the stars blotting out) has real glass to act on. Task 10's
+// beat generator will take over placement properly later; this just needs to
+// be real and visible now.
+for (let i=0;i<T.segCount;i++) segments.push(buildSegment(-i*T.segLength, { window: i % 3 === 0 }));
+
+/* ----------------------------------------------------------------------------
+   7. THE DARK — wiring the surge state machine into the corridor.
+---------------------------------------------------------------------------- */
+// One pool per segment that actually has working lights. Called after every
+// recycle, because a recycled segment is at a new z and its pool must follow.
+function syncPools(dark) {
+  dark.clearPools();
+  for (let i = 0; i < segments.length; i++) {
+    const s = segments[i];
+    if (!s.strips || !s.strips.length) continue;
+    dark.registerPool({ id: 'seg' + i, x: 0, z: s.z, radius: T.segLength * 0.62 });
+  }
+}
+
+function applyDark(dark, dt) {
+  for (let i = 0; i < segments.length; i++) {
+    const s = segments[i];
+    if (!s.strips || !s.strips.length) continue;
+    const b = dark.poolBrightness('seg' + i);
+    for (const strip of s.strips) strip.material.opacity = 0.9 * b;
+    if (s.group.userData.spill) s.group.userData.spill.intensity = 0.75 * b;
+  }
+  // The stars blot as the Dark crosses the glass. This is the earliest tell
+  // in the game and the only one that needs no UI at all.
+  const target = (dark.state === 'BLOT' || dark.state === 'TELL') ? 0.35
+               : (dark.state === 'SURGE') ? 0.08
+               : 1.0;
+  STAR_MAT.opacity += (target - STAR_MAT.opacity) * Math.min(1, 6 * dt);
+  STAR_MAT.transparent = true;
+}
 
 /* --- exports ------------------------------------------------------------- */
 root.T = T;
@@ -490,5 +563,5 @@ root.PICKUP_MATS = PICKUP_MATS;
 root.ENEMY_MATS = ENEMY_MATS;
 root.segments = segments;
 root.buildSegment = buildSegment;
-root.World = { TEX, G, M, segments, buildSegment, makeStarfield, STAR_MAT };
+root.World = { TEX, G, M, segments, buildSegment, makeStarfield, STAR_MAT, syncPools, applyDark };
 })(typeof module !== 'undefined' && module.exports ? module.exports : window);

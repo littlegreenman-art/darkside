@@ -30,6 +30,21 @@ let best = 0;
 try { best = parseInt(localStorage.getItem('darkside_best_v2') || '0', 10) || 0; } catch(e){}
 
 /* ----------------------------------------------------------------------------
+   THE DARK — the surge state machine, driven from the corridor's light pools.
+   Registered once at load against the initial segment layout; re-synced by
+   the recycling loop below whenever a segment's z actually changes.
+---------------------------------------------------------------------------- */
+const dark = Dark.create({
+  rng: Math.random,
+  onStateChange: s => {
+    if (s === 'TELL')  Sound.surgeTell(dark._plan ? dark._plan.tellTime : 1.5);
+    if (s === 'SURGE') { Sound.surgeHit(); addShake(0.2); }
+  }
+});
+window.dark = dark;
+World.syncPools(dark);
+
+/* ----------------------------------------------------------------------------
    16. FLOW: start / pause / death / restart
 ---------------------------------------------------------------------------- */
 function startGame(){
@@ -214,6 +229,7 @@ function updatePlayer(dt){
       for (const o of segments) if (o.z < furthest) furthest = o.z;
       s.z = furthest - T.segLength;
       s.group.position.z = s.z;
+      World.syncPools(dark);
     }
   }
 
@@ -343,7 +359,8 @@ function frame(now){
   requestAnimationFrame(frame);
   // Clamped delta: a tab-switch or a hitch must never teleport the player
   // through a wall or fast-forward a second of damage in one step.
-  let dt = (now - lastT) / 1000;
+  const rawDt = (now - lastT) / 1000;
+  let dt = rawDt;
   lastT = now;
   if (dt > 0.05) dt = 0.05;
 
@@ -353,6 +370,21 @@ function frame(now){
 
   if (game.running && !game.paused && !game.over && !game.choosing){
     updatePlayer(dt);
+    // The surge clock runs on the RAW (unclamped) delta, not the movement/
+    // damage-safe clamped one: a rendering hitch is a reason to protect the
+    // player from a physics glitch (falling through the floor, eating a full
+    // second of attrition in one tick), not a reason to stall an
+    // environmental hazard that is supposed to run on the wall clock. On a
+    // normal frame this is a no-op — rawDt only differs from dt once a frame
+    // takes longer than the 50ms clamp threshold to render.
+    dark.update(rawDt);
+    World.applyDark(dark, dt);
+    const bite = dark.tickPlayer(dt, rig.position.x, rig.position.z);
+    if (bite > 0) {
+      game.health -= bite;
+      $('damageFlash').style.opacity = '0.35';
+      if (game.health <= 0) { game.health = 0; gameOver(); }
+    }
     updateWeapon(dt);
     updateWorld(dt);
   } else if (game.over){

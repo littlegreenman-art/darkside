@@ -139,6 +139,25 @@ const Sound = {
   },
   uiClick(){ this.tone('square', 520, 760, 0.07, 0.12); this.burst(0.04,0.12,'highpass',2600,1600,1.5); },
 
+  // The audio half of the tell: a triple-beat stutter plus a rising sub swell.
+  // Deliberately distinct from every other sound in the game — a player must be
+  // able to identify it with their eyes elsewhere.
+  surgeTell(tellTime) {
+    if (!this.ok()) return;
+    const beats = 3, gap = Math.max(0.1, (tellTime - 0.12) / beats);
+    for (let i = 0; i < beats; i++) {
+      this.burst(0.05, 0.22, 'highpass', 3200, 1800, 2, i * gap);
+      this.tone('square', 1400 - i * 180, 1400 - i * 180, 0.045, 0.08, i * gap);
+    }
+    this.tone('sine', 28, 46, tellTime + 0.3, 0.34);
+    this.tone('sine', 41, 62, tellTime + 0.2, 0.16, 0.05);
+  },
+  // Lands the moment the lights die.
+  surgeHit() {
+    this.burst(0.6, 0.3, 'lowpass', 2400, 90, 1);
+    this.tone('sawtooth', 180, 26, 0.8, 0.22);
+  },
+
   /* --- v2 arcade layer --- */
   // Each multiplier step is a semitone higher: the chain literally rises.
   chainUp(mult){
