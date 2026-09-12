@@ -500,31 +500,33 @@ function buildSegment(z, opts){
   // makes direction readable.
   let windowMesh = null;
   if (opts.window) {
+    // The frame sits BEHIND the glass, not flush with it. Its front face used
+    // to land at exactly the glass plane's x, which is textbook z-fighting:
+    // the depth buffer cannot order two coplanar surfaces, so it picks
+    // differently patch by patch and frame by frame. On screen that reads as
+    // the window dissolving into a flickering blocky mosaic.
     const frame = new THREE.Mesh(G.box, M.metal);
     frame.scale.set(0.22, 2.3, SL * 0.8);
-    frame.position.set(-HW / 2 + 0.05, 2.3, 0);
+    frame.position.set(-HW / 2 - 0.02, 2.3, 0);   // front face at -HW/2 + 0.09
     g.add(frame);
 
+    // Glass a clear 0.13 in front of that face. Deliberately generous: a hair
+    // of separation still fights once the camera is close and the angle is
+    // shallow, which is exactly how a player passes a corridor window.
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(SL * 0.74, 1.9), STAR_MAT);
     glass.rotation.y = Math.PI / 2;
-    glass.position.set(-HW / 2 + 0.16, 2.3, 0);
+    glass.position.set(-HW / 2 + 0.22, 2.3, 0);
     g.add(glass);
     windowMesh = glass;
 
-    // A shallow chamfered pane at the window's near (approach) edge. A pane
-    // flush with the side wall is nearly edge-on — and so functionally
-    // invisible — to a player looking down the corridor's centerline, which
-    // Task 4 screenshot review confirmed: at yaw 0 dead-center, the flush
-    // glass above never entered frame at all. Angling a second, shorter pane
-    // partway toward the oncoming player puts a sliver of starfield in a
-    // forward-facing view well before they'd draw level with the window, so
-    // the earliest tell has a chance of being read without turning to look
-    // for it. Shares STAR_MAT, so it blots and recovers in lockstep with
-    // every other window for free.
-    const chamfer = new THREE.Mesh(new THREE.PlaneGeometry(SL * 0.22, 1.9), STAR_MAT);
-    chamfer.rotation.y = Math.PI / 2 - 0.6;
-    chamfer.position.set(-HW / 2 + 0.55, 2.3, SL * 0.34);
-    g.add(chamfer);
+    // NOTE: a second, angled "chamfer" pane used to sit here, added so a sliver
+    // of starfield would be visible from the corridor centreline. It shared
+    // STAR_MAT with the flush pane, so the same starfield was drawn twice at
+    // two different angles, overlapping — which read as a doubled, wrongly
+    // rotated image and gave the two panes yet another chance to fight for
+    // depth. Removed. One window, one pane. If the tell needs to be readable
+    // from further back, the answer is a bigger window, not a second copy of
+    // this one.
 
     // Starlight spill — the light the Dark must physically cross.
     const spill = new THREE.PointLight(0x9fc4ff, 0.75, 12, 2);
