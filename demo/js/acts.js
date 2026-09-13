@@ -45,6 +45,18 @@
       if (m.current && defs[m.current].update) defs[m.current].update(dt);
     };
 
+    // Start the sequence over. A run is one pass through the acts, but one
+    // page load can hold many runs — a retry after a death starts a new one —
+    // so single-visit has to be reset between runs. The current act's exit()
+    // fires first: exit() is what tears down that act's geometry and cancels
+    // anything it owns, and skipping it would leave the old act's room in the
+    // scene with a second copy about to be built on top of it.
+    m.reset = function () {
+      if (m.current && defs[m.current].exit) defs[m.current].exit();
+      m.current = null;
+      m.visited = [];
+    };
+
     return m;
   }
 

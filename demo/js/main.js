@@ -63,11 +63,24 @@ World.syncPools(dark);
 // out of range of the antechamber, and undone on exit. z bookkeeping (`s.z`,
 // used by the recycle logic in Player.update) is untouched throughout.
 const CORRIDOR_PARK_Y = -400;
-function parkCorridor(offset) {
+// Idempotent: parking an already-parked corridor does nothing. The move is a
+// relative offset (+=), so without this guard two parks in a row — which is
+// exactly what a retry from inside Act 1 does — would sink the corridor to
+// twice the depth, and unparking once would never bring it back to y=0.
+let corridorParked = false;
+function parkCorridor(parked) {
+  if (parked === corridorParked) return;
+  const offset = parked ? CORRIDOR_PARK_Y : -CORRIDOR_PARK_Y;
   segments.forEach(s => { s.group.position.y += offset; });
   keyLights.forEach(l => { l.position.y += offset; });
   torchLights.forEach(t => { t.light.position.y += offset; });
+  corridorParked = parked;
 }
+
+// Seconds of Act 1 elapsed, for scheduling the omen surge. Advanced only in
+// ANTECHAMBER.update, so it inherits that function's two guarantees for free:
+// it stops when the act exits, and it freezes while the game is paused.
+let omenClock = 0;
 
 const acts = Acts.create({
   ORDER: ['ANTECHAMBER', 'FORK', 'RUN', 'ARENA', 'ENDING'],
@@ -80,16 +93,25 @@ const acts = Acts.create({
       // anything if the dash truly isn't available until the gauntlet is.
       Player.setMode(Player.MODE_FREE);
       Player.dashCharges = 0;
-      parkCorridor(CORRIDOR_PARK_Y);
+      parkCorridor(true);
       Antechamber.build();
       rig.position.set(0, T.eyeHeight, 0);
       game.hasGauntlet = false; game.cocoonsShot = 0;
-      // The omen surge (spec §3 beat 1): timed to land well after the player
-      // has had a chance to start walking, but with most of Act 1 still
-      // ahead of them — a warning shown early enough to matter later.
-      setTimeout(() => Antechamber.triggerOmenSurge(), 12000);
+      // The omen surge (spec §3 beat 1) runs on this act's own clock, not a
+      // setTimeout — see ANTECHAMBER.update and Antechamber.OMEN_AT.
+      omenClock = 0;
+      Antechamber.omenFired = false;
     },
     update(dt) {
+      // The omen's clock. The frame loop only calls acts.update while this act
+      // is current AND the game is unpaused, so leaving Act 1 early cancels the
+      // omen and pausing holds it. The wall-clock setTimeout this replaced did
+      // neither: it fired into the next act, and straight through a pause.
+      if (!Antechamber.omenFired) {
+        omenClock += dt;
+        if (omenClock >= Antechamber.OMEN_AT) Antechamber.triggerOmenSurge();
+      }
+
       // The room's own dim fixtures (antechamber.js) collapse with the same
       // World.darkFactor the corridor's key lights use, so the omen surge
       // dims the WHOLE room, not just the parts World.applyDark already
@@ -120,7 +142,16 @@ const acts = Acts.create({
       // cocoons, and has crossed the gap under their own power.
       if (game.hasGauntlet && game.cocoonsShot >= 3 && rig.position.z < -24) acts.advance();
     },
-    exit() { Antechamber.teardown(); parkCorridor(-CORRIDOR_PARK_Y); }
+    exit() {
+      Antechamber.teardown();
+      parkCorridor(false);
+      // The omen surge belongs to this room. If the player leaves — or dies
+      // and retries — while it is still running, end it here instead of
+      // letting its room-sized pool carry into whatever comes next, and give
+      // the corridor back its own per-segment pools, which the omen replaced.
+      if (dark.state !== 'CALM') dark.cancel();
+      World.syncPools(dark);
+    }
   },
   FORK:  { enter() {}, update() {}, exit() {} },   // Task 8
   RUN:   { enter() {}, update() {}, exit() {} },   // Task 10
@@ -139,11 +170,15 @@ function startGame(){
   $('gameOver').classList.add('hidden');
   game.running = true; game.paused = false; game.over = false;
   canvas.requestPointerLock();
-  // acts.advance() from a fresh machine opens ORDER[0] (ANTECHAMBER). Guarded
-  // because retryButton also calls startGame(), and the acts machine is
-  // strictly single-visit per act — re-entering ANTECHAMBER on a retry would
-  // throw. Restarting the act machine itself is a later task's concern.
-  if (acts.current === null) acts.advance();
+  // Every start — the first run or a retry after a death — begins at Act 1.
+  // reset() fires the current act's exit() (tearing down its geometry,
+  // unparking the corridor, cancelling any surge it owns) and clears the
+  // visited list, so the single-visit rule holds per run, not per page load.
+  // This replaced a guard that skipped advance() whenever an act was already
+  // current: a death in the fork then left the player in FORK, in rails mode,
+  // without the gauntlet — and unable to ever fire again.
+  acts.reset();
+  acts.advance();
 }
 
 function resetRun(){

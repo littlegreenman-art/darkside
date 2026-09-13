@@ -32,6 +32,14 @@
   const PLINTH_POS = { x: 0, z: -8 };
   const PICKUP_RADIUS = 1.5;
 
+  // When the omen surge lands, in seconds of ACT time — counted by
+  // ANTECHAMBER.update in main.js, never by a wall-clock timer, because the
+  // omen must stop when the act ends and hold while the game is paused.
+  // Twelve seconds lets the player start walking while most of the room is
+  // still ahead of them: early enough that the warning can matter later.
+  // Exported as a writable property so tests can bring it forward.
+  const OMEN_AT = 12;
+
   let built = null;
 
   function build() {
@@ -179,6 +187,10 @@
   // the window and is gone. Never explained, never fought, never seen again
   // until it matters (spec §3, beat 1) — that silence is the whole design.
   function _walkSilhouette() {
+    // triggerOmenSurge schedules this 700ms out. If the room was torn down in
+    // between — the player left Act 1, or died and retried — there is no
+    // doorway left for it to cross, so it must not appear in the corridor.
+    if (!built) return;
     const THREE = root.THREE;
     const m = new THREE.Mesh(root.World.G.box,
       new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }));
@@ -188,7 +200,7 @@
     const t0 = performance.now();
     (function step() {
       const k = (performance.now() - t0) / 1200;
-      if (k >= 1) { root.scene.remove(m); return; }
+      if (k >= 1 || !built) { root.scene.remove(m); return; }
       m.position.x = -6 + k * 12;
       // A slight vertical bob sells an unnaturally long, uneven gait rather
       // than a shape sliding on rails.
@@ -216,6 +228,7 @@
     omenFired: false,
     cocoons: null, gap: null, plinthPos: null, roomLights: null,
     _walkSilhouette,
-    PICKUP_RADIUS
+    PICKUP_RADIUS,
+    OMEN_AT
   };
 })(typeof module !== 'undefined' && module.exports ? module.exports : window);

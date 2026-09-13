@@ -88,5 +88,29 @@ module.exports = {
   'update before any act has been entered is safe': () => {
     const { m } = machine();
     assert.doesNotThrow(() => m.update(0.1));
+  },
+
+  // Retry after a death re-runs the demo from Act 1, so single-visit has to be
+  // per RUN, not per page load. reset() must fire the current act's exit()
+  // before clearing — exit() is what tears down that act's geometry and
+  // cancels anything it owns. Skipping it would leave the old room in the
+  // scene and build a second one on top.
+  'reset fires exit on the current act and allows starting over': () => {
+    const { m, log } = machine();
+    m.enter('A'); m.advance();            // now in B; A and B both visited
+    log.length = 0;
+    m.reset();
+    assert.deepStrictEqual(log, ['exit:B']);
+    assert.strictEqual(m.current, null);
+    assert.deepStrictEqual(m.visited, []);
+    m.advance();                          // re-entering the first act must not throw
+    assert.strictEqual(m.current, 'A');
+  },
+
+  'reset on a fresh machine fires nothing': () => {
+    const { m, log } = machine();
+    m.reset();
+    assert.deepStrictEqual(log, []);
+    assert.strictEqual(m.current, null);
   }
 };
