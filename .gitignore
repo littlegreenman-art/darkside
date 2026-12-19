@@ -1,2 +1,5 @@
 .DS_Store
 *.log
+rust-prototype/target/
+**/__pycache__/
+*.blend1
