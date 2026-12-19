@@ -3,7 +3,13 @@
 An infinite-corridor runner-shooter in Three.js. Originally one HTML file; now one shared,
 rewritten engine and three versions built on it.
 
-**Open `index.html` to pick a version.** Every build is a single self-contained HTML file —
+**[▶ Play it in your browser](https://littlegreenman-art.github.io/darkside/)**, then
+**[tell me how it felt](https://github.com/littlegreenman-art/darkside/issues/new?template=feel.yml)**.
+Two minutes of honest feedback is worth more to me than a star. Found a bug?
+[Report it](https://github.com/littlegreenman-art/darkside/issues/new?template=bug.yml). Want to change
+something? The code is MIT licensed; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+To run it offline, **open `index.html` to pick a version.** Every build is a single self-contained HTML file —
 double-click it, no server, no build step, no asset files.
 
 ---

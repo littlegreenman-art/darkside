@@ -1,0 +1,34 @@
+name: How did it feel?
+description: You played it. Tell me what worked and what didn't. It does not have to be a bug.
+title: "Feedback: "
+labels: ["feedback"]
+body:
+  - type: dropdown
+    id: version
+    attributes:
+      label: Which version did you play?
+      options:
+        - v1 Remastered
+        - v2 Overdrive
+        - v3 Requiem
+        - The original
+        - More than one
+    validations:
+      required: true
+  - type: input
+    id: distance
+    attributes:
+      label: How far did you get?
+      description: Distance, score, or just "died in ten seconds".
+  - type: textarea
+    id: fun
+    attributes:
+      label: What was fun?
+  - type: textarea
+    id: confusing
+    attributes:
+      label: What was confusing or annoying?
+  - type: textarea
+    id: change
+    attributes:
+      label: If you could change one thing, what would it be?
