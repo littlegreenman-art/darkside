@@ -1,0 +1,295 @@
+PASS  floor_2m: file exists  exports/floor_2m.glb
+PASS  floor_2m raw: one root named 'floor_2m'  roots=['floor_2m']
+PASS  floor_2m raw: root transform is identity  
+PASS  floor_2m raw: bounds match contract  [-1.0, -0.25, -1.0]..[1.0, 0.0, 1.0]
+PASS  floor_2m raw: triangle budget  44 of 5000
+PASS  floor_2m raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  floor_2m raw: materials use shared names  ['MAT_FloorPanels', 'MAT_DarkMetal']
+PASS  floor_2m raw: no cameras or lights  
+PASS  floor_2m raw: needs no glTF extensions  []
+PASS  floor_2m raw: MAT_FloorPanels carries colour, roughness/metal and normal maps  
+PASS  floor_2m raw: images are embedded and set to repeat  3 images
+02:08:30 | INFO: Data are loaded, start creating Blender stuff
+02:08:30 | INFO: Blender create Mesh node floor_2m
+02:08:30 | INFO: glTF import finished in 0.00s
+PASS  floor_2m reimport: one mesh object named 'floor_2m'  ['floor_2m']
+PASS  floor_2m reimport: object transform is identity  
+PASS  floor_2m reimport: bounds match contract  [-1.0, -0.25, -1.0]..[1.0, 0.0, 1.0]
+PASS  floor_2m reimport: main surface faces (0, 1, 0)  3.908 m2
+PASS  floor_2m reimport: no zero-area triangles  
+PASS  floor_2m reimport: no T-junctions  
+PASS  floor_2m open seam -X: carries no faces  0 triangles
+PASS  floor_2m open seam +X: carries no faces  0 triangles
+PASS  floor_2m open seam -Z: carries no faces  0 triangles
+PASS  floor_2m open seam +Z: carries no faces  0 triangles
+PASS  floor_2m closed boundary: no open edges outside its declared seams  24 open edges, 0 outside seams
+PASS  floor_2m reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  floor_2m reimport: side outlines (0, -1) and (0, 1) match  
+PASS  floor_2m reimport: side outlines (2, -1) and (2, 1) match  
+PASS  floor_2m reimport: side outlines (0, 1) and (2, 1) match  
+PASS  floor_2m reimport: materials arrive as Principled, no missing images  []
+PASS  wall_2m: file exists  exports/wall_2m.glb
+PASS  wall_2m raw: one root named 'wall_2m'  roots=['wall_2m']
+PASS  wall_2m raw: root transform is identity  
+PASS  wall_2m raw: bounds match contract  [-1.0, 0.0, 0.0]..[1.0, 3.0, 0.25]
+PASS  wall_2m raw: triangle budget  124 of 5000
+PASS  wall_2m raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  wall_2m raw: materials use shared names  ['MAT_GreenEnamel', 'MAT_DarkMetal', 'MAT_Brass', 'MAT_OrangeEmission']
+PASS  wall_2m raw: no cameras or lights  
+PASS  wall_2m raw: needs no glTF extensions  []
+PASS  wall_2m raw: MAT_GreenEnamel carries colour, roughness/metal and normal maps  
+PASS  wall_2m raw: images are embedded and set to repeat  3 images
+02:08:30 | INFO: Data are loaded, start creating Blender stuff
+02:08:30 | INFO: Blender create Mesh node wall_2m
+02:08:30 | INFO: glTF import finished in 0.00s
+PASS  wall_2m reimport: one mesh object named 'wall_2m'  ['wall_2m']
+PASS  wall_2m reimport: object transform is identity  
+PASS  wall_2m reimport: bounds match contract  [-1.0, 0.0, 0.0]..[1.0, 3.0, 0.25]
+PASS  wall_2m reimport: main surface faces (0, 0, -1)  5.718 m2
+PASS  wall_2m reimport: no zero-area triangles  
+PASS  wall_2m reimport: no T-junctions  
+PASS  wall_2m open seam -X: carries no faces  0 triangles
+PASS  wall_2m open seam +X: carries no faces  0 triangles
+PASS  wall_2m closed boundary: no open edges outside its declared seams  20 open edges, 0 outside seams
+PASS  wall_2m reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  wall_2m reimport: side outlines (0, -1) and (0, 1) match  
+PASS  wall_2m reimport: materials arrive as Principled, no missing images  []
+PASS  doorway_4m: file exists  exports/doorway_4m.glb
+PASS  doorway_4m raw: one root named 'doorway_4m'  roots=['doorway_4m']
+PASS  doorway_4m raw: root transform is identity  
+PASS  doorway_4m raw: bounds match contract  [-2.0, 0.0, -0.2]..[2.0, 3.0, 0.2]
+PASS  doorway_4m raw: triangle budget  332 of 5000
+PASS  doorway_4m raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  doorway_4m raw: materials use shared names  ['MAT_GreenEnamel', 'MAT_DarkMetal', 'MAT_Brass', 'MAT_OrangeEmission']
+PASS  doorway_4m raw: no cameras or lights  
+PASS  doorway_4m raw: needs no glTF extensions  []
+PASS  doorway_4m raw: MAT_GreenEnamel carries colour, roughness/metal and normal maps  
+PASS  doorway_4m raw: images are embedded and set to repeat  3 images
+02:08:30 | INFO: Data are loaded, start creating Blender stuff
+02:08:30 | INFO: Blender create Mesh node doorway_4m
+02:08:30 | INFO: glTF import finished in 0.00s
+PASS  doorway_4m reimport: one mesh object named 'doorway_4m'  ['doorway_4m']
+PASS  doorway_4m reimport: object transform is identity  
+PASS  doorway_4m reimport: bounds match contract  [-2.0, 0.0, -0.2]..[2.0, 3.0, 0.2]
+PASS  doorway_4m reimport: no zero-area triangles  
+PASS  doorway_4m reimport: no T-junctions  
+PASS  doorway_4m closed boundary: no open edges outside its declared seams  0 open edges, 0 outside seams
+PASS  doorway_4m reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  doorway_4m closed boundary: sealed solid with outward faces  2.5003 m3
+PASS  doorway_4m reimport: materials arrive as Principled, no missing images  []
+PASS  ceiling_rib_4m: file exists  exports/ceiling_rib_4m.glb
+PASS  ceiling_rib_4m raw: one root named 'ceiling_rib_4m'  roots=['ceiling_rib_4m']
+PASS  ceiling_rib_4m raw: root transform is identity  
+PASS  ceiling_rib_4m raw: bounds match contract  [-2.0, 0.0, -0.2]..[2.0, 0.35, 0.2]
+PASS  ceiling_rib_4m raw: triangle budget  200 of 5000
+PASS  ceiling_rib_4m raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  ceiling_rib_4m raw: materials use shared names  ['MAT_GreenEnamel', 'MAT_DarkMetal', 'MAT_Brass']
+PASS  ceiling_rib_4m raw: no cameras or lights  
+PASS  ceiling_rib_4m raw: needs no glTF extensions  []
+PASS  ceiling_rib_4m raw: MAT_GreenEnamel carries colour, roughness/metal and normal maps  
+PASS  ceiling_rib_4m raw: images are embedded and set to repeat  3 images
+02:08:30 | INFO: Data are loaded, start creating Blender stuff
+02:08:30 | INFO: Blender create Mesh node ceiling_rib_4m
+02:08:30 | INFO: glTF import finished in 0.00s
+PASS  ceiling_rib_4m reimport: one mesh object named 'ceiling_rib_4m'  ['ceiling_rib_4m']
+PASS  ceiling_rib_4m reimport: object transform is identity  
+PASS  ceiling_rib_4m reimport: bounds match contract  [-2.0, 0.0, -0.2]..[2.0, 0.35, 0.2]
+PASS  ceiling_rib_4m reimport: no zero-area triangles  
+PASS  ceiling_rib_4m reimport: no T-junctions  
+PASS  ceiling_rib_4m closed boundary: no open edges outside its declared seams  0 open edges, 0 outside seams
+PASS  ceiling_rib_4m reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  ceiling_rib_4m closed boundary: sealed solid with outward faces  0.3694 m3
+PASS  ceiling_rib_4m reimport: materials arrive as Principled, no missing images  []
+PASS  platform_4m: file exists  exports/platform_4m.glb
+PASS  platform_4m raw: one root named 'platform_4m'  roots=['platform_4m']
+PASS  platform_4m raw: root transform is identity  
+PASS  platform_4m raw: bounds match contract  [-2.0, -1.0, -2.0]..[2.0, 0.0, 2.0]
+PASS  platform_4m raw: triangle budget  764 of 5000
+PASS  platform_4m raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  platform_4m raw: materials use shared names  ['MAT_FloorPanels', 'MAT_DarkMetal', 'MAT_GreenEnamel', 'MAT_OrangeEmission']
+PASS  platform_4m raw: no cameras or lights  
+PASS  platform_4m raw: needs no glTF extensions  []
+PASS  platform_4m raw: MAT_FloorPanels carries colour, roughness/metal and normal maps  
+PASS  platform_4m raw: MAT_GreenEnamel carries colour, roughness/metal and normal maps  
+PASS  platform_4m raw: images are embedded and set to repeat  6 images
+02:08:30 | INFO: Data are loaded, start creating Blender stuff
+02:08:30 | INFO: Blender create Mesh node platform_4m
+02:08:30 | INFO: glTF import finished in 0.00s
+PASS  platform_4m reimport: one mesh object named 'platform_4m'  ['platform_4m']
+PASS  platform_4m reimport: object transform is identity  
+PASS  platform_4m reimport: bounds match contract  [-2.0, -1.0, -2.0]..[2.0, 0.0, 2.0]
+PASS  platform_4m reimport: main surface faces (0, 1, 0)  15.812 m2
+PASS  platform_4m reimport: no zero-area triangles  
+PASS  platform_4m reimport: no T-junctions  
+PASS  platform_4m closed boundary: no open edges outside its declared seams  0 open edges, 0 outside seams
+PASS  platform_4m reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  platform_4m closed boundary: sealed solid with outward faces  15.3454 m3
+PASS  platform_4m reimport: materials arrive as Principled, no missing images  []
+PASS  light_pool_ring_3m: file exists  exports/light_pool_ring_3m.glb
+PASS  light_pool_ring_3m raw: one root named 'light_pool_ring_3m'  roots=['light_pool_ring_3m']
+PASS  light_pool_ring_3m raw: root transform is identity  
+PASS  light_pool_ring_3m raw: bounds match contract  [-1.5, 0.0, -1.5]..[1.5, 0.03, 1.5]
+PASS  light_pool_ring_3m raw: triangle budget  1152 of 5000
+PASS  light_pool_ring_3m raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  light_pool_ring_3m raw: materials use shared names  ['MAT_DarkMetal', 'MAT_CyanEmission']
+PASS  light_pool_ring_3m raw: no cameras or lights  
+PASS  light_pool_ring_3m raw: needs no glTF extensions  []
+PASS  light_pool_ring_3m raw: images are embedded and set to repeat  0 images
+02:08:30 | INFO: Data are loaded, start creating Blender stuff
+02:08:30 | INFO: Blender create Mesh node light_pool_ring_3m
+02:08:30 | INFO: glTF import finished in 0.00s
+PASS  light_pool_ring_3m reimport: one mesh object named 'light_pool_ring_3m'  ['light_pool_ring_3m']
+PASS  light_pool_ring_3m reimport: object transform is identity  
+PASS  light_pool_ring_3m reimport: bounds match contract  [-1.5, 0.0, -1.5]..[1.5, 0.03, 1.5]
+PASS  light_pool_ring_3m reimport: no zero-area triangles  
+PASS  light_pool_ring_3m reimport: no T-junctions  
+PASS  light_pool_ring_3m closed boundary: no open edges outside its declared seams  0 open edges, 0 outside seams
+PASS  light_pool_ring_3m reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  light_pool_ring_3m closed boundary: sealed solid with outward faces  0.0620 m3
+PASS  light_pool_ring_3m reimport: materials arrive as Principled, no missing images  []
+PASS  strip_light_2m: file exists  exports/strip_light_2m.glb
+PASS  strip_light_2m raw: one root named 'strip_light_2m'  roots=['strip_light_2m']
+PASS  strip_light_2m raw: root transform is identity  
+PASS  strip_light_2m raw: bounds match contract  [-1.0, -0.075, -0.15]..[1.0, 0.075, 0.0]
+PASS  strip_light_2m raw: triangle budget  100 of 5000
+PASS  strip_light_2m raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  strip_light_2m raw: materials use shared names  ['MAT_DarkMetal', 'MAT_OrangeEmission']
+PASS  strip_light_2m raw: no cameras or lights  
+PASS  strip_light_2m raw: needs no glTF extensions  []
+PASS  strip_light_2m raw: images are embedded and set to repeat  0 images
+02:08:31 | INFO: Data are loaded, start creating Blender stuff
+02:08:31 | INFO: Blender create Mesh node strip_light_2m
+02:08:31 | INFO: glTF import finished in 0.00s
+PASS  strip_light_2m reimport: one mesh object named 'strip_light_2m'  ['strip_light_2m']
+PASS  strip_light_2m reimport: object transform is identity  
+PASS  strip_light_2m reimport: bounds match contract  [-1.0, -0.075, -0.15]..[1.0, 0.075, 0.0]
+PASS  strip_light_2m reimport: no zero-area triangles  
+PASS  strip_light_2m reimport: no T-junctions  
+PASS  strip_light_2m closed boundary: no open edges outside its declared seams  0 open edges, 0 outside seams
+PASS  strip_light_2m reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  strip_light_2m closed boundary: sealed solid with outward faces  0.0332 m3
+PASS  strip_light_2m reimport: materials arrive as Principled, no missing images  []
+PASS  console_2m: file exists  exports/console_2m.glb
+PASS  console_2m raw: one root named 'console_2m'  roots=['console_2m']
+PASS  console_2m raw: root transform is identity  
+PASS  console_2m raw: bounds match contract  [-1.0, 0.0, -0.5]..[1.0, 1.2, 0.5]
+PASS  console_2m raw: triangle budget  560 of 10000
+PASS  console_2m raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  console_2m raw: materials use shared names  ['MAT_GreenEnamel', 'MAT_DarkMetal', 'MAT_Brass', 'MAT_OrangeEmission', 'MAT_CRT']
+PASS  console_2m raw: no cameras or lights  
+PASS  console_2m raw: needs no glTF extensions  []
+PASS  console_2m raw: MAT_GreenEnamel carries colour, roughness/metal and normal maps  
+PASS  console_2m raw: images are embedded and set to repeat  3 images
+02:08:31 | INFO: Data are loaded, start creating Blender stuff
+02:08:31 | INFO: Blender create Mesh node console_2m
+02:08:31 | INFO: glTF import finished in 0.00s
+PASS  console_2m reimport: one mesh object named 'console_2m'  ['console_2m']
+PASS  console_2m reimport: object transform is identity  
+PASS  console_2m reimport: bounds match contract  [-1.0, 0.0, -0.5]..[1.0, 1.2, 0.5]
+PASS  console_2m reimport: no zero-area triangles  
+PASS  console_2m reimport: no T-junctions  
+PASS  console_2m closed boundary: no open edges outside its declared seams  0 open edges, 0 outside seams
+PASS  console_2m reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  console_2m closed boundary: sealed solid with outward faces  1.9308 m3
+PASS  console_2m reimport: materials arrive as Principled, no missing images  []
+PASS  floor_2m_closed: file exists  exports/floor_2m_closed.glb
+PASS  floor_2m_closed raw: one root named 'floor_2m_closed'  roots=['floor_2m_closed']
+PASS  floor_2m_closed raw: root transform is identity  
+PASS  floor_2m_closed raw: bounds match contract  [-1.0, -0.25, -1.0]..[1.0, 0.0, 1.0]
+PASS  floor_2m_closed raw: triangle budget  68 of 5000
+PASS  floor_2m_closed raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  floor_2m_closed raw: materials use shared names  ['MAT_FloorPanels', 'MAT_DarkMetal']
+PASS  floor_2m_closed raw: no cameras or lights  
+PASS  floor_2m_closed raw: needs no glTF extensions  []
+PASS  floor_2m_closed raw: MAT_FloorPanels carries colour, roughness/metal and normal maps  
+PASS  floor_2m_closed raw: images are embedded and set to repeat  3 images
+02:08:31 | INFO: Data are loaded, start creating Blender stuff
+02:08:31 | INFO: Blender create Mesh node floor_2m_closed
+02:08:31 | INFO: glTF import finished in 0.00s
+PASS  floor_2m_closed reimport: one mesh object named 'floor_2m_closed'  ['floor_2m_closed']
+PASS  floor_2m_closed reimport: object transform is identity  
+PASS  floor_2m_closed reimport: bounds match contract  [-1.0, -0.25, -1.0]..[1.0, 0.0, 1.0]
+PASS  floor_2m_closed reimport: main surface faces (0, 1, 0)  3.908 m2
+PASS  floor_2m_closed reimport: no zero-area triangles  
+PASS  floor_2m_closed reimport: no T-junctions  
+PASS  floor_2m_closed closed boundary: no open edges outside its declared seams  0 open edges, 0 outside seams
+PASS  floor_2m_closed reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  floor_2m_closed closed boundary: sealed solid with outward faces  0.9563 m3
+PASS  floor_2m_closed reimport: side outlines (0, -1) and (0, 1) match  
+PASS  floor_2m_closed reimport: side outlines (2, -1) and (2, 1) match  
+PASS  floor_2m_closed reimport: side outlines (0, 1) and (2, 1) match  
+PASS  floor_2m_closed reimport: materials arrive as Principled, no missing images  []
+PASS  corner_pillar_3m: file exists  exports/corner_pillar_3m.glb
+PASS  corner_pillar_3m raw: one root named 'corner_pillar_3m'  roots=['corner_pillar_3m']
+PASS  corner_pillar_3m raw: root transform is identity  
+PASS  corner_pillar_3m raw: bounds match contract  [0.0, 0.0, 0.0]..[0.25, 3.0, 0.25]
+PASS  corner_pillar_3m raw: triangle budget  60 of 5000
+PASS  corner_pillar_3m raw: has normals, UVs and tangents  ['NORMAL', 'POSITION', 'TANGENT', 'TEXCOORD_0']
+PASS  corner_pillar_3m raw: materials use shared names  ['MAT_GreenEnamel', 'MAT_DarkMetal', 'MAT_Brass']
+PASS  corner_pillar_3m raw: no cameras or lights  
+PASS  corner_pillar_3m raw: needs no glTF extensions  []
+PASS  corner_pillar_3m raw: MAT_GreenEnamel carries colour, roughness/metal and normal maps  
+PASS  corner_pillar_3m raw: images are embedded and set to repeat  3 images
+02:08:31 | INFO: Data are loaded, start creating Blender stuff
+02:08:31 | INFO: Blender create Mesh node corner_pillar_3m
+02:08:31 | INFO: glTF import finished in 0.00s
+PASS  corner_pillar_3m reimport: one mesh object named 'corner_pillar_3m'  ['corner_pillar_3m']
+PASS  corner_pillar_3m reimport: object transform is identity  
+PASS  corner_pillar_3m reimport: bounds match contract  [0.0, 0.0, 0.0]..[0.25, 3.0, 0.25]
+PASS  corner_pillar_3m reimport: no zero-area triangles  
+PASS  corner_pillar_3m reimport: no T-junctions  
+PASS  corner_pillar_3m closed boundary: no open edges outside its declared seams  0 open edges, 0 outside seams
+PASS  corner_pillar_3m reimport: every edge joins at most two faces, all facing the same way out  0 crowded, 0 disagreeing
+PASS  corner_pillar_3m closed boundary: sealed solid with outward faces  0.1850 m3
+PASS  corner_pillar_3m reimport: materials arrive as Principled, no missing images  []
+PASS  doorway_4m: 2 m x 2.6 m opening is clear  0 of 81 rays blocked
+PASS  doorway_4m: jambs are solid either side  
+PASS  doorway_4m: collision boxes cover the frame and leave the opening free  
+PASS  join: floor edge is flush with the walking height  
+PASS  join: wall base sits on its room-side line  
+PASS  control: the detector does see inside a lone open-sided floor tile  10 rays
+PASS  bay: 13 pieces fit the one-room triangle budget  1584 of 150000
+PASS  bay hidden joins: no overlapping faces that would flicker  0 pairs
+PASS  bay exposed boundaries: no hollow piece visible from 7 camera spots  
+PASS  corridor: 153 pieces fit the one-room triangle budget  26316 of 150000
+PASS  corridor hidden joins: no overlapping faces that would flicker  0 pairs
+PASS  corridor exposed boundaries: no hollow piece visible from 23 camera spots  
+PASS  texture floor_panels_basecolor.png: file exists  
+PASS  texture floor_panels_basecolor.png: 1024 x 1024  1024 x 1024
+PASS  texture floor_panels_basecolor.png: left/right and top/bottom edges continue into each other  edge step 0.0000 vs usual step 0.0026
+PASS  texture floor_panels_basecolor.png: paint only, no baked black shadow or blown highlight  1%..99% = 0.17..0.59
+PASS  texture floor_panels_roughness.png: file exists  
+PASS  texture floor_panels_roughness.png: 1024 x 1024  1024 x 1024
+PASS  texture floor_panels_roughness.png: left/right and top/bottom edges continue into each other  edge step 0.0011 vs usual step 0.0028
+PASS  texture floor_panels_metallic.png: file exists  
+PASS  texture floor_panels_metallic.png: 1024 x 1024  1024 x 1024
+PASS  texture floor_panels_metallic.png: left/right and top/bottom edges continue into each other  edge step 0.0000 vs usual step 0.0039
+PASS  texture floor_panels_normal.png: file exists  
+PASS  texture floor_panels_normal.png: 1024 x 1024  1024 x 1024
+PASS  texture floor_panels_normal.png: left/right and top/bottom edges continue into each other  edge step 0.0010 vs usual step 0.0026
+PASS  texture floor_panels_normal.png: unit vectors pointing out of the surface, no overall tilt  length 1.000, mean xy (0.0000, -0.0000)
+PASS  texture floor_panels_normal.png: +Y convention (stud flanks lean the right way)  right flank x 0.14, upper flank y 0.13
+PASS  texture green_enamel_basecolor.png: file exists  
+PASS  texture green_enamel_basecolor.png: 1024 x 1024  1024 x 1024
+PASS  texture green_enamel_basecolor.png: left/right and top/bottom edges continue into each other  edge step 0.0008 vs usual step 0.0008
+PASS  texture green_enamel_basecolor.png: paint only, no baked black shadow or blown highlight  1%..99% = 0.21..0.46
+PASS  texture green_enamel_roughness.png: file exists  
+PASS  texture green_enamel_roughness.png: 1024 x 1024  1024 x 1024
+PASS  texture green_enamel_roughness.png: left/right and top/bottom edges continue into each other  edge step 0.0022 vs usual step 0.0024
+PASS  texture green_enamel_metallic.png: file exists  
+PASS  texture green_enamel_metallic.png: 1024 x 1024  1024 x 1024
+PASS  texture green_enamel_metallic.png: left/right and top/bottom edges continue into each other  edge step 0.0000 vs usual step 0.0000
+PASS  texture green_enamel_normal.png: file exists  
+PASS  texture green_enamel_normal.png: 1024 x 1024  1024 x 1024
+PASS  texture green_enamel_normal.png: left/right and top/bottom edges continue into each other  edge step 0.0012 vs usual step 0.0012
+PASS  texture green_enamel_normal.png: unit vectors pointing out of the surface, no overall tilt  length 1.000, mean xy (-0.0000, -0.0000)
+PASS  axis test: file exists  axis_test.glb
+PASS  axis test: arrow points along game -Z  z [-1.0, 0.0]
+PASS  axis test: cube measures 1 m  
+PASS  axis test: Blender (1, -9, 0.5) lands at game (1, 0.5, 9)  [1, 0.5, 9]
+
+RESULT  259 passed, 0 failed
+WROTE  manifest.json
+Blender 5.2.0 LTS (hash fbe6228777e7 built 2026-07-14 01:31:22)
+
+Blender quit

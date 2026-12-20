@@ -1,0 +1,483 @@
+{
+  "contract_version": 1,
+  "units": "meters",
+  "game_up": "+Y",
+  "game_forward": "-Z",
+  "exported_with": "Blender 5.2.0 LTS",
+  "engine_check": "pending (Bevy import by Gemini)",
+  "placement_notes": {
+    "open_sides": "A side listed under open_sides has no faces. Use that module only where a neighbour covers the side: wall ends take the next wall, a doorway or corner_pillar_3m; floor_2m needs neighbours on all four sides, otherwise use floor_2m_closed or platform_4m.",
+    "doorway_4m": "Centred on its own thickness. In a wall_2m run, place it 0.125 m behind the walls' room-side line so it covers both wall ends.",
+    "corner_pillar_3m": "Origin is the point where two wall fronts meet; the post lies toward +X and +Z, flush with both fronts.",
+    "light_pool_ring_3m": "Decoration only. Place at the platform surface + 0.02 m."
+  },
+  "textures": {
+    "floor_panels": {
+      "tile_m": 2.0,
+      "size_px": 1024,
+      "normal_convention": "+Y",
+      "files": [
+        "textures/floor_panels_basecolor.png",
+        "textures/floor_panels_roughness.png",
+        "textures/floor_panels_metallic.png",
+        "textures/floor_panels_normal.png"
+      ]
+    },
+    "green_enamel": {
+      "tile_m": 2.0,
+      "size_px": 1024,
+      "normal_convention": "+Y",
+      "files": [
+        "textures/green_enamel_basecolor.png",
+        "textures/green_enamel_roughness.png",
+        "textures/green_enamel_metallic.png",
+        "textures/green_enamel_normal.png"
+      ]
+    }
+  },
+  "modules": [
+    {
+      "id": "floor_2m",
+      "file": "exports/floor_2m.glb",
+      "size_xyz_m": [
+        2.0,
+        0.25,
+        2.0
+      ],
+      "pivot": "top_center",
+      "collider": {
+        "kind": "aabb",
+        "center_xyz_m": [
+          0.0,
+          -0.125,
+          0.0
+        ],
+        "half_extents_xyz_m": [
+          1.0,
+          0.125,
+          1.0
+        ]
+      },
+      "required_by_contract": true,
+      "bounds_min_xyz_m": [
+        -1.0,
+        -0.25,
+        -1.0
+      ],
+      "bounds_max_xyz_m": [
+        1.0,
+        0.0,
+        1.0
+      ],
+      "open_sides": [
+        "+X",
+        "+Z",
+        "-X",
+        "-Z"
+      ],
+      "materials": [
+        "MAT_FloorPanels",
+        "MAT_DarkMetal"
+      ],
+      "embedded_images": 3,
+      "triangles": 44,
+      "bytes": 1497792
+    },
+    {
+      "id": "wall_2m",
+      "file": "exports/wall_2m.glb",
+      "size_xyz_m": [
+        2.0,
+        3.0,
+        0.25
+      ],
+      "pivot": "bottom_center_room_side",
+      "collider": {
+        "kind": "aabb",
+        "center_xyz_m": [
+          0.0,
+          1.5,
+          0.125
+        ],
+        "half_extents_xyz_m": [
+          1.0,
+          1.5,
+          0.125
+        ]
+      },
+      "required_by_contract": true,
+      "bounds_min_xyz_m": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "bounds_max_xyz_m": [
+        1.0,
+        3.0,
+        0.25
+      ],
+      "open_sides": [
+        "+X",
+        "-X"
+      ],
+      "materials": [
+        "MAT_GreenEnamel",
+        "MAT_DarkMetal",
+        "MAT_Brass",
+        "MAT_OrangeEmission"
+      ],
+      "embedded_images": 3,
+      "triangles": 124,
+      "bytes": 1448396
+    },
+    {
+      "id": "doorway_4m",
+      "file": "exports/doorway_4m.glb",
+      "size_xyz_m": [
+        4.0,
+        3.0,
+        0.4
+      ],
+      "pivot": "bottom_center",
+      "collider": {
+        "kind": "compound",
+        "boxes": [
+          {
+            "center_xyz_m": [
+              -1.5,
+              1.5,
+              0.0
+            ],
+            "half_extents_xyz_m": [
+              0.5,
+              1.5,
+              0.2
+            ]
+          },
+          {
+            "center_xyz_m": [
+              1.5,
+              1.5,
+              0.0
+            ],
+            "half_extents_xyz_m": [
+              0.5,
+              1.5,
+              0.2
+            ]
+          },
+          {
+            "center_xyz_m": [
+              0.0,
+              2.8,
+              0.0
+            ],
+            "half_extents_xyz_m": [
+              1.0,
+              0.2,
+              0.2
+            ]
+          }
+        ]
+      },
+      "required_by_contract": true,
+      "bounds_min_xyz_m": [
+        -2.0,
+        0.0,
+        -0.2
+      ],
+      "bounds_max_xyz_m": [
+        2.0,
+        3.0,
+        0.2
+      ],
+      "open_sides": [],
+      "materials": [
+        "MAT_GreenEnamel",
+        "MAT_DarkMetal",
+        "MAT_Brass",
+        "MAT_OrangeEmission"
+      ],
+      "embedded_images": 3,
+      "triangles": 332,
+      "bytes": 1462336
+    },
+    {
+      "id": "ceiling_rib_4m",
+      "file": "exports/ceiling_rib_4m.glb",
+      "size_xyz_m": [
+        4.0,
+        0.35,
+        0.4
+      ],
+      "pivot": "bottom_center_underside",
+      "collider": {
+        "kind": "aabb",
+        "center_xyz_m": [
+          0.0,
+          0.175,
+          0.0
+        ],
+        "half_extents_xyz_m": [
+          2.0,
+          0.175,
+          0.2
+        ]
+      },
+      "required_by_contract": true,
+      "bounds_min_xyz_m": [
+        -2.0,
+        0.0,
+        -0.2
+      ],
+      "bounds_max_xyz_m": [
+        2.0,
+        0.35,
+        0.2
+      ],
+      "open_sides": [],
+      "materials": [
+        "MAT_GreenEnamel",
+        "MAT_DarkMetal",
+        "MAT_Brass"
+      ],
+      "embedded_images": 3,
+      "triangles": 200,
+      "bytes": 1450828
+    },
+    {
+      "id": "platform_4m",
+      "file": "exports/platform_4m.glb",
+      "size_xyz_m": [
+        4.0,
+        1.0,
+        4.0
+      ],
+      "pivot": "top_center",
+      "collider": {
+        "kind": "aabb",
+        "center_xyz_m": [
+          0.0,
+          -0.5,
+          0.0
+        ],
+        "half_extents_xyz_m": [
+          2.0,
+          0.5,
+          2.0
+        ]
+      },
+      "required_by_contract": true,
+      "bounds_min_xyz_m": [
+        -2.0,
+        -1.0,
+        -2.0
+      ],
+      "bounds_max_xyz_m": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "open_sides": [],
+      "materials": [
+        "MAT_FloorPanels",
+        "MAT_DarkMetal",
+        "MAT_GreenEnamel",
+        "MAT_OrangeEmission"
+      ],
+      "embedded_images": 6,
+      "triangles": 764,
+      "bytes": 2972340
+    },
+    {
+      "id": "light_pool_ring_3m",
+      "file": "exports/light_pool_ring_3m.glb",
+      "size_xyz_m": [
+        3.0,
+        0.03,
+        3.0
+      ],
+      "pivot": "center_on_surface",
+      "collider": null,
+      "required_by_contract": true,
+      "bounds_min_xyz_m": [
+        -1.5,
+        0.0,
+        -1.5
+      ],
+      "bounds_max_xyz_m": [
+        1.5,
+        0.03,
+        1.5
+      ],
+      "open_sides": [],
+      "materials": [
+        "MAT_DarkMetal",
+        "MAT_CyanEmission"
+      ],
+      "embedded_images": 0,
+      "triangles": 1152,
+      "bytes": 65828
+    },
+    {
+      "id": "strip_light_2m",
+      "file": "exports/strip_light_2m.glb",
+      "size_xyz_m": [
+        2.0,
+        0.15,
+        0.15
+      ],
+      "pivot": "rear_mounting_center",
+      "collider": null,
+      "required_by_contract": true,
+      "bounds_min_xyz_m": [
+        -1.0,
+        -0.075,
+        -0.15
+      ],
+      "bounds_max_xyz_m": [
+        1.0,
+        0.075,
+        0.0
+      ],
+      "open_sides": [],
+      "materials": [
+        "MAT_DarkMetal",
+        "MAT_OrangeEmission"
+      ],
+      "embedded_images": 0,
+      "triangles": 100,
+      "bytes": 9652
+    },
+    {
+      "id": "console_2m",
+      "file": "exports/console_2m.glb",
+      "size_xyz_m": [
+        2.0,
+        1.2,
+        1.0
+      ],
+      "pivot": "bottom_center",
+      "collider": {
+        "kind": "aabb",
+        "center_xyz_m": [
+          0.0,
+          0.6,
+          0.0
+        ],
+        "half_extents_xyz_m": [
+          1.0,
+          0.6,
+          0.5
+        ]
+      },
+      "required_by_contract": true,
+      "bounds_min_xyz_m": [
+        -1.0,
+        0.0,
+        -0.5
+      ],
+      "bounds_max_xyz_m": [
+        1.0,
+        1.2,
+        0.5
+      ],
+      "open_sides": [],
+      "materials": [
+        "MAT_GreenEnamel",
+        "MAT_DarkMetal",
+        "MAT_Brass",
+        "MAT_OrangeEmission",
+        "MAT_CRT"
+      ],
+      "embedded_images": 3,
+      "triangles": 560,
+      "bytes": 1473740
+    },
+    {
+      "id": "floor_2m_closed",
+      "file": "exports/floor_2m_closed.glb",
+      "size_xyz_m": [
+        2.0,
+        0.25,
+        2.0
+      ],
+      "pivot": "top_center",
+      "collider": {
+        "kind": "aabb",
+        "center_xyz_m": [
+          0.0,
+          -0.125,
+          0.0
+        ],
+        "half_extents_xyz_m": [
+          1.0,
+          0.125,
+          1.0
+        ]
+      },
+      "required_by_contract": false,
+      "bounds_min_xyz_m": [
+        -1.0,
+        -0.25,
+        -1.0
+      ],
+      "bounds_max_xyz_m": [
+        1.0,
+        0.0,
+        1.0
+      ],
+      "open_sides": [],
+      "materials": [
+        "MAT_FloorPanels",
+        "MAT_DarkMetal"
+      ],
+      "embedded_images": 3,
+      "triangles": 68,
+      "bytes": 1499488
+    },
+    {
+      "id": "corner_pillar_3m",
+      "file": "exports/corner_pillar_3m.glb",
+      "size_xyz_m": [
+        0.25,
+        3.0,
+        0.25
+      ],
+      "pivot": "bottom_room_side_corner",
+      "collider": {
+        "kind": "aabb",
+        "center_xyz_m": [
+          0.125,
+          1.5,
+          0.125
+        ],
+        "half_extents_xyz_m": [
+          0.125,
+          1.5,
+          0.125
+        ]
+      },
+      "required_by_contract": false,
+      "bounds_min_xyz_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_max_xyz_m": [
+        0.25,
+        3.0,
+        0.25
+      ],
+      "open_sides": [],
+      "materials": [
+        "MAT_GreenEnamel",
+        "MAT_DarkMetal",
+        "MAT_Brass"
+      ],
+      "embedded_images": 3,
+      "triangles": 60,
+      "bytes": 1443760
+    }
+  ]
+}

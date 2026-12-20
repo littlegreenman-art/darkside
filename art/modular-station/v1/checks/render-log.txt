@@ -1,0 +1,29 @@
+Reloading external rigs...
+Reloading external metarigs...
+ℹ️  blendkit: Verbose is enabled [02:05:27.710, addon_updater.py:150]
+ℹ️  blendkit: Read in JSON settings from file [02:05:27.711, addon_updater.py:150]
+ℹ️  blendkit: Ports reordered so first port is now 62485 (previous index was 0) [02:05:27.711, client_lib.py:163]
+Created history step 10ffa076-b62d-41f5-ac88-6fd4e799f758
+ℹ️  blendkit: Created new search history step [02:05:27.735, search.py:2741]
+ℹ️  blendkit: No temporarily enabled addons to clean up [02:05:27.735, download.py:431]
+00:00.387  blend            | Read blend: "/Users/zach/Documents/creative-coding-learn/Projects/Infinite Shooter_game/art/modular-station/v1/source/ship_kit_v1.blend"
+ℹ️  blendkit: No temporarily enabled addons to clean up [02:05:27.741, download.py:431]
+00:01.548  render           | Saved: '/Users/zach/Documents/creative-coding-learn/Projects/Infinite Shooter_game/art/modular-station/v1/previews/kit-overview.png'
+00:59.946  render           | Saved: '/Users/zach/Documents/creative-coding-learn/Projects/Infinite Shooter_game/art/modular-station/v1/previews/corridor-panel6.png'
+01:00.987  render           | Saved: '/Users/zach/Documents/creative-coding-learn/Projects/Infinite Shooter_game/art/modular-station/v1/previews/texture-tiling.png'
+01:02.007  render           | Saved: '/Users/zach/Documents/creative-coding-learn/Projects/Infinite Shooter_game/art/modular-station/v1/checks/bay.png'
+01:04.933  render           | Saved: '/Users/zach/Documents/creative-coding-learn/Projects/Infinite Shooter_game/art/modular-station/v1/checks/view-wall-end.png'
+01:05.919  render           | Saved: '/Users/zach/Documents/creative-coding-learn/Projects/Infinite Shooter_game/art/modular-station/v1/checks/view-platform.png'
+01:41.672  render           | Saved: '/Users/zach/Documents/creative-coding-learn/Projects/Infinite Shooter_game/art/modular-station/v1/checks/view-gap-low.png'
+RENDERED  previews/kit-overview.png
+RENDERED  previews/corridor-panel6.png
+RENDERED  previews/texture-tiling.png
+RENDERED  checks/bay.png
+RENDERED  checks/view-wall-end.png
+RENDERED  checks/view-platform.png
+RENDERED  checks/view-gap-low.png
+ℹ️  blendkit: Unregistering Blendkit add-on [02:07:09.035, __init__.py:3029]
+ℹ️  blendkit: No temporarily enabled addons to clean up [02:07:09.036, download.py:431]
+Blender 5.2.0 LTS (hash fbe6228777e7 built 2026-07-14 01:31:22)
+
+Blender quit
