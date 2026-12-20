@@ -1,0 +1,86 @@
+# Storyboard drafts 02 and 03
+
+## Output status
+
+- Draft 02 generated and saved as `storyboard-v2-cinematic.png`. All eight beats are present. It uses closer inserts, low-angle scale and muted backgrounds; it retained more colour than the grey/cyan direction requested. Some small-panel gauntlet details still need continuity cleanup before production.
+- **Selected board: `storyboard-v3-action-rev3.png`.** Zach confirmed this exact path. It includes closer Roy design, brighter color and laser, a green corridor, raised light-pool platforms and corrected exit cuff. The original `storyboard-v3-action.png` and intermediate `storyboard-v3-action-rev2.png` remain preserved alternatives. Detailed grades, decisions and retry prompt are in `STORYBOARD-03-REVISION-REVIEW.md`.
+
+Zach loves the story and mashup and requested two more storyboard drafts. He asked to keep focus on the game, then supplied his Forever Sphere YouTube link and local Glurg animatic as references. The review here informs the game boards; no separate animatic edit is underway.
+
+Both drafts keep the eight story beats from storyboard v1. Draft 02 varies camera distance, suspense and acting with an animatic-like grey/cyan treatment; draft 03 emphasizes routes, dash landing, safe pools and the helmet weak point in colour. These are review artwork, not a change to the game's implemented camera or systems.
+
+## Reference review
+
+- YouTube link verified as The Forever Sphere, displayed duration 1:10: https://www.youtube.com/watch?v=lBnFanjrMIQ
+- Reviewed 16 sampled frames across the local copy in `Projects/Blender/Little Green Robot/References/The Forever Sphere.mp4` (70.31 seconds, 1280 × 720, 24 fps). Green bubble/aura, tiny hero versus giant purple/brass shapes, low viewpoints, retro saucer/interior, prone/reclined robot poses.
+- Reviewed 20 sampled frames from `/Users/zach/Desktop/TheGlurg_Animatic_Scn08_v1.9_041026.mp4` (146.67 seconds, 1920 × 1080, 24 fps). Grayscale staging with cyan organic power accents, strong extreme reactions, hand closeups and varied wide/close shots.
+- This was a visual sampling pass, not a full sound, frame-by-frame timing or edit critique. Originals remain unchanged. Timestamped reference sheets and source frames are saved in `references/video-review/`.
+- The newer robot v6 blockout governs the current body shape. Older animation designs inform poses and world feel without overriding the current model.
+
+Continuity targets: robot gauntlet on anatomical right; Roy's mechanical hand on his left; boss aperture in helmet; stars obscured during blackout and restored at exit. These are storyboard staging choices, not claims about new implemented gameplay.
+
+Built-in imagegen tool. Input references for both: storyboard-v1.png, references/robot-v6-blockout.png, concept-sheet-v2.png, references/video-review/glurg-sampled-frames.jpg, references/video-review/forever-sphere-sampled-frames.jpg.
+
+## Draft 02 exact prompt
+
+Use case: illustration-story. Create another storyboard draft for the game DARKSIDE. Zach loves the existing story and world mashup, and explicitly requests two more drafts. Keep the SAME events, characters and ending; change the cinematic presentation only. This is a storyboard for review, not an advertisement or a final game screenshot.
+Input references: (1) storyboard v1, source of the beloved narrative, cast and coloured comic style; (2) robot v6 Blender blockout, current shape reference; (3) concept sheet v2 retro lab, station/lighting and corrected boss helmet reference; (4) sampled frames from Zach's Glurg animatic, expressive acting, insert shots and selective cyan accents; (5) sampled frames from Zach's The Forever Sphere animation, green aura bubbles, dramatic scale, purple/brass retro forms and low-angle staging. Treat all as the user's original visual references. Preserve the CURRENT v6 robot model design; don't regress its silhouette or face to an older animation version. Do not import the older films' plots into this eight-beat story.
+MAIN HERO in every relevant panel is the SMALL GREEN ROBOT. Egg-shaped head with round ear discs, thin neck, horizontal inset dark visor with cyan-green LED eyes, small protruding puck/nozzle mouth, ovular capsule torso divided into three pieces by thin seams, round shoulders, cup-shaped forearms, pale mechanical FOUR-FINGER HANDS, thin limb joints, egg shins, half-egg dome shoes. Hero is curious and slightly anxious, not a military robot. Preserve his silhouette, proportions, pale mechanical hands and muted green shell.
+The same cyan gauntlet tool appears from panel3 onward, worn on the ROBOT'S RIGHT FOREARM/HAND consistently; chunky cuff and exactly three cyan bars. Right arm is the hero's own anatomical right. Never swap gauntlet sides between shots. Other hand remains an ordinary pale mechanical hand. Three-quarter/front/back camera views must respect this.
+Roy is a small guest mechanic only in the gauntlet scene: spiky black hair, big circular blue glasses, red vest/purple hood, ochre trousers, his own cyan mechanical LEFT hand. Pizza MD is a guest medic only at the fork: actual expressive triangular pizza-slice character, crust rim, oval eyes, long thin purple-grey arms and pale hands, no human body or pizza hat.
+Environment is a creepy-cozy playful retro spaceship, grey-blue curved hull, oversized knobs and curved consoles, cyan-green CRT waves that match robot LEDs, warm orange lights, brass/red details, low violet/teal fog. Cyan illuminated floor pools are SAFE and clearly accessible; dark floor during the surge is dangerous. A giant cosmic sphere and its pale orbital ring are visible outside the observation windows in calm moments. HANDMADE COMIC VISUAL STYLE matching input: expressive ink contours, muted flat colours, cel shadows, sparse tactile texture. No photorealistic AAA lighting, no gore.
+Boss is a lanky asymmetrical former-crew lamp creature with huge enclosed GLASS HELMET, a SMALL green face floating inside lots of empty glass, rust-red closed unlit torso plates, extremely long skinny insect legs, one huge pincer and one thin articulated arm. The weak point is an iris aperture IN THE HELMET, with cyan light INSIDE THE HELMET. NO luminous chest core. Friendly hero and creepy boss are clearly different. During the boss confrontation the room is dark and stars are obscured, with safe floor pools and helmet iris supplying light; restoring the star view belongs to the final exit scene.
+Sheet: landscape 3:2, EXACTLY 8 panels, 4 columns by 2 rows, ivory gutters with numbered captions below every panel, clean title above. Captions exact: "1. WAKE", "2. OMEN", "3. GAUNTLET", "4. DASH", "5. FORK", "6. LIGHT POOLS", "7. LAMP CREATURE", "8. EXIT". No speech bubbles, no fabricated dialogue, no extra tiny lettering, no LGM branding. Use simple directional cyan arrows only where requested. Each panel gets a different deliberate shot; no repeated flat staging.
+Narrative constraints:
+1 wakes curled inside green egg-shaped aura pod in lab;
+2 robot sees enormous long-legged shadow blot out stars beyond window, harmless foreshadowing;
+3 acquires glowing cyan gauntlet at Roy's bench;
+4 dashes across a clearly visible floor gap to a lit landing, three broken cocoon obstacles behind;
+5 chooses warm orange vs cold blue routes, Pizza MD at medic niche;
+6 learns to move between surviving cyan safe pools as darkness surges;
+7 confronts lamp creature from a surviving safe pool and aims at open helmet iris;
+8 boss slumped harmlessly aside, stars return, newly lit exit opens and robot walks out.
+Robot is not damaged, transformed or replaced by another protagonist; do not add new enemies, powers, locations or plot twists.
+DRAFT 02 — CINEMATIC MOOD. Title exactly "DARKSIDE / STORYBOARD 02"; subtitle "CINEMATIC MOOD".
+Emphasize suspense, varied shot scale, expressive robot body language and negative space, while keeping the sequence readable.
+Panel1: HIGH WIDE establishing view, small curled robot in its green aura under a huge curved lab ceiling, quiet and lonely.
+Panel2: CLOSE three-quarter view of robot's face and round ear at window, single cyan visor eye reflection, enormous angular leg shadow crosses the glass and extinguishes part of the starfield. The looming shape is suggested, not fully shown.
+Panel3: INSERT CLOSEUP of pale mechanical hand sliding into its gauntlet cuff; cyan strips activate, Roy recognizable but small and softly staged behind bench.
+Panel4: LOW SIDE SILHOUETTE at apex of dash, robot's whole body airborne between two clearly separate edges, cyan landing to screen right and one motion arrow.
+Panel5: WIDE, tiny hero in centre foreground, warm doorway left and cold blue doorway right, Pizza MD visibly gestures from small central medic niche. Comic pause after the action.
+Panel6: LOW OVER-SHOULDER behind robot, nearest glowing circle frames its feet, darkness beyond, second surviving light farther ahead; head tilted, deciding the next move.
+Panel7: EXTREME WIDE LOW viewpoint, huge spindly boss towers over small robot in foreground cyan circle, helmet aperture as bright focal point, star window mostly black. Scale and unsettling empty glass around tiny green boss face.
+Panel8: WIDE REVERSE view, robot walks towards warm open exit, collapsed creature rests in the near foreground, stars/sphere restored beyond side window. Gentle relief and space to breathe.
+REFERENCE-LED TREATMENT FOR DRAFT02: Make this sheet feel closer to Zach's actual Glurg animatic: rough expressive black ink/pencil, GREYSCALE environments and characters with only selective cyan/green gauntlet/aura/light accents and a faint restrained purple shadow. Avoid full colour across the page. Use a vulnerable curled floating pose in the opening, a strong insert shot at the gauntlet, and visibly different startled/uncertain/determined/relieved postures across the robot's journey. Borrow The Forever Sphere's dramatic size contrast for the lamp creature reveal, without adding its giant purple being or any new event.
+
+## Draft 03 exact prompt
+
+Use case: illustration-story. Create another storyboard draft for the game DARKSIDE. Zach loves the existing story and world mashup, and explicitly requests two more drafts. Keep the SAME events, characters and ending; change the cinematic presentation only. This is a storyboard for review, not an advertisement or a final game screenshot.
+Input references: (1) storyboard v1, source of the beloved narrative, cast and coloured comic style; (2) robot v6 Blender blockout, current shape reference; (3) concept sheet v2 retro lab, station/lighting and corrected boss helmet reference; (4) sampled frames from Zach's Glurg animatic, expressive acting, insert shots and selective cyan accents; (5) sampled frames from Zach's The Forever Sphere animation, green aura bubbles, dramatic scale, purple/brass retro forms and low-angle staging. Treat all as the user's original visual references. Preserve the CURRENT v6 robot model design; don't regress its silhouette or face to an older animation version. Do not import the older films' plots into this eight-beat story.
+MAIN HERO in every relevant panel is the SMALL GREEN ROBOT. Egg-shaped head with round ear discs, thin neck, horizontal inset dark visor with cyan-green LED eyes, small protruding puck/nozzle mouth, ovular capsule torso divided into three pieces by thin seams, round shoulders, cup-shaped forearms, pale mechanical FOUR-FINGER HANDS, thin limb joints, egg shins, half-egg dome shoes. Hero is curious and slightly anxious, not a military robot. Preserve his silhouette, proportions, pale mechanical hands and muted green shell.
+The same cyan gauntlet tool appears from panel3 onward, worn on the ROBOT'S RIGHT FOREARM/HAND consistently; chunky cuff and exactly three cyan bars. Right arm is the hero's own anatomical right. Never swap gauntlet sides between shots. Other hand remains an ordinary pale mechanical hand. Three-quarter/front/back camera views must respect this.
+Roy is a small guest mechanic only in the gauntlet scene: spiky black hair, big circular blue glasses, red vest/purple hood, ochre trousers, his own cyan mechanical LEFT hand. Pizza MD is a guest medic only at the fork: actual expressive triangular pizza-slice character, crust rim, oval eyes, long thin purple-grey arms and pale hands, no human body or pizza hat.
+Environment is a creepy-cozy playful retro spaceship, grey-blue curved hull, oversized knobs and curved consoles, cyan-green CRT waves that match robot LEDs, warm orange lights, brass/red details, low violet/teal fog. Cyan illuminated floor pools are SAFE and clearly accessible; dark floor during the surge is dangerous. A giant cosmic sphere and its pale orbital ring are visible outside the observation windows in calm moments. HANDMADE COMIC VISUAL STYLE matching input: expressive ink contours, muted flat colours, cel shadows, sparse tactile texture. No photorealistic AAA lighting, no gore.
+Boss is a lanky asymmetrical former-crew lamp creature with huge enclosed GLASS HELMET, a SMALL green face floating inside lots of empty glass, rust-red closed unlit torso plates, extremely long skinny insect legs, one huge pincer and one thin articulated arm. The weak point is an iris aperture IN THE HELMET, with cyan light INSIDE THE HELMET. NO luminous chest core. Friendly hero and creepy boss are clearly different. During the boss confrontation the room is dark and stars are obscured, with safe floor pools and helmet iris supplying light; restoring the star view belongs to the final exit scene.
+Sheet: landscape 3:2, EXACTLY 8 panels, 4 columns by 2 rows, ivory gutters with numbered captions below every panel, clean title above. Captions exact: "1. WAKE", "2. OMEN", "3. GAUNTLET", "4. DASH", "5. FORK", "6. LIGHT POOLS", "7. LAMP CREATURE", "8. EXIT". No speech bubbles, no fabricated dialogue, no extra tiny lettering, no LGM branding. Use simple directional cyan arrows only where requested. Each panel gets a different deliberate shot; no repeated flat staging.
+Narrative constraints:
+1 wakes curled inside green egg-shaped aura pod in lab;
+2 robot sees enormous long-legged shadow blot out stars beyond window, harmless foreshadowing;
+3 acquires glowing cyan gauntlet at Roy's bench;
+4 dashes across a clearly visible floor gap to a lit landing, three broken cocoon obstacles behind;
+5 chooses warm orange vs cold blue routes, Pizza MD at medic niche;
+6 learns to move between surviving cyan safe pools as darkness surges;
+7 confronts lamp creature from a surviving safe pool and aims at open helmet iris;
+8 boss slumped harmlessly aside, stars return, newly lit exit opens and robot walks out.
+Robot is not damaged, transformed or replaced by another protagonist; do not add new enemies, powers, locations or plot twists.
+DRAFT 03 — ACTION CLARITY. Title exactly "DARKSIDE / STORYBOARD 03"; subtitle "ACTION CLARITY".
+Emphasize gameplay readability, cause and effect and strong silhouettes. Use three-quarter rear views for action so RIGHT-hand gauntlet and destination are clear. These are explanatory storyboard views, not a commitment to changing the game's camera.
+Panel1: MEDIUM shot of robot unfolding from the aura pod, feet toward a plainly visible platform exit; stable floor and doorway establish orientation.
+Panel2: THREE-QUARTER rear robot facing window, enormous leg shadow covers a clearly bounded patch of stars, light from window fading across the floor; contrast makes the warning legible.
+Panel3: MEDIUM front-left angle, robot raises its newly equipped RIGHT gauntlet with three cyan bands; Roy at bench points to the path forward. No mirrored gloves.
+Panel4: CLEAN SIDE profile: departure ledge left, dark open gap middle, cyan landing right. One airborne robot, one left-to-right arrow, three broken cocoons left. Show a complete readable jump arc; no extra ghost bodies.
+Panel5: HIGH three-quarter junction map-like composition, robot at bottom, orange open route left, cold blue open route right, Pizza MD in a separate medic niche; geometry makes two choices obvious without text.
+Panel6: HIGH THREE-QUARTER view, robot's feet wholly within one safe circle, next lit circle plainly within a dash length, one cyan arrow between them. Dark surge visibly surrounds but does not cross the bright safe pool. No safe-circle ambiguity.
+Panel7: MEDIUM-WIDE behind robot standing fully in a cyan circle, robot RIGHT arm aims at boss's visibly OPEN helmet iris, subtle thin cyan aiming line terminates at HELMET aperture only. Boss chest entirely unlit, window dark, two extinguished floor fixtures show pools are shrinking.
+Panel8: HIGHER WIDE same arena geography as panel7, boss collapsed beside walkway, hero heading to illuminated exit, restored stars and sphere visible. Make changed room state readable: safe lit walkway, brighter window, open exit.
+REFERENCE-LED TREATMENT FOR DRAFT03: Keep the clear coloured comic game-board look. Borrow green aura bubbles and purple/brass retro machine shapes from The Forever Sphere and readable surprised/relieved poses from the Glurg animatic. Keep colour hierarchy disciplined: cyan safe light and gauntlet are clearest, warm exit next, environment subdued. No new film plot elements or giant purple character.
