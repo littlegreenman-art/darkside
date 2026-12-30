@@ -1,7 +1,7 @@
 # DARKSIDE — Infinite Catacombs
 
 An infinite-corridor runner-shooter in Three.js. Originally one HTML file; now one shared,
-rewritten engine and three versions built on it.
+rewritten engine and four versions built on it.
 
 **[▶ Play it in your browser](https://littlegreenman-art.github.io/darkside/)**, then
 **[tell me how it felt](https://github.com/littlegreenman-art/darkside/issues/new?template=feel.yml)**.
@@ -14,7 +14,21 @@ double-click it, no server, no build step, no asset files.
 
 ---
 
-## The three versions
+## v4 — Beltline (newest)
+
+A fast belt runs down the middle of a space station. **On the belt** it is loud: speed, chains and a
+growing pot of *unbanked* score. **Off the belt** it is quiet: relics, supplies, a breath. Stepping off
+banks the pot; dying loses it. The Dark follows at a pace a little faster than walking and slower than the
+belt, so a rest is always rented.
+
+- **Calibration level.** Pop-up digital targets, then eyes with closing rings, then the belt itself. Nothing
+  can hurt you until the end. `Enter` skips it.
+- **Different problems, not one stream.** Hurdles, eye galleries, blocked belt, blackouts, brutes, rest stops.
+- **On foot:** `W` `A` `S` `D` to walk, `Shift` to run, walk into the belt to launch. Hold `A` or `D` at the
+  belt's edge to step off.
+- **The guide.** A small drone by default. `tools/export_robot.py` swaps in a Blender model.
+
+## The first three versions
 
 | | **v1 — Remastered** | **v2 — Overdrive** | **v3 — Requiem** |
 |---|---|---|---|
