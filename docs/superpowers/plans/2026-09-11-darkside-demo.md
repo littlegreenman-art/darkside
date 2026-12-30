@@ -1,5 +1,8 @@
 # DARKSIDE Demo Level Implementation Plan
 
+> **Update 2026-12-30:** none of these tasks were started. v4 Beltline took a different route to the same
+> goals, so read [`docs/HANDOFF.md`](../../HANDOFF.md) first. The boss tasks are the most reusable part.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a single playable demo level with a real beginning and a real ending, in which the player is quietly taught to read the Dark and then tested on it by a boss.

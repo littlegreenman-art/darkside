@@ -14,6 +14,7 @@ Each version is one self-contained file: `prototypes/<version>/index.html`. Edit
 
 Small fixes are welcome as pull requests. For anything bigger, open an issue first so we can agree
 on the idea before you spend time on it. Say which version you changed and how you tested it.
+If you change v4's balance, `tools/playtest.js` has bots that will play it for you.
 
 ## Licence
 

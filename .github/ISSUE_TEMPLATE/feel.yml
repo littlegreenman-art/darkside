@@ -8,6 +8,7 @@ body:
     attributes:
       label: Which version did you play?
       options:
+        - v4 Beltline
         - v1 Remastered
         - v2 Overdrive
         - v3 Requiem

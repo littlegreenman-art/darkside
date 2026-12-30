@@ -3,3 +3,5 @@
 rust-prototype/target/
 **/__pycache__/
 *.blend1
+node_modules/
+playtest-shots/

@@ -1,5 +1,9 @@
 # DARKSIDE — Demo Level Design
 
+> **Update 2026-12-30:** the fork (§5) is superseded by v4 Beltline, where the player moves between fast
+> belt and free walking at any time instead of choosing once. The Dark, the arena and the boss are still the
+> plan. See [`docs/HANDOFF.md`](../../HANDOFF.md).
+
 **Date:** 2026-09-11
 **Status:** Approved 2026-09-11. Amended with §10 decisions and art direction (§12).
 **Supersedes:** nothing. v1/v2/v3 stay as preserved prototypes.

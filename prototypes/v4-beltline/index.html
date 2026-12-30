@@ -197,6 +197,9 @@ body.od::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:54;
 .screen{background:linear-gradient(180deg,rgba(2,6,14,.86),rgba(4,10,22,.95))}
 .btn{background:linear-gradient(145deg,#c2560c,#7a2f00);color:#fff3e2;border-color:#ff8a2b;box-shadow:0 0 26px rgba(255,120,20,.45)}
 .btn:hover{background:linear-gradient(145deg,#e86c14,#9c3f04);box-shadow:0 0 42px rgba(255,130,30,.7)}
+body.art #startScreen{background:linear-gradient(90deg,rgba(2,6,14,.10) 0%,rgba(2,6,14,.25) 24%,rgba(3,8,18,.88) 44%,rgba(3,8,18,.92) 100%);align-items:flex-end;padding-right:6vw}
+body.art #startScreen>*{width:min(560px,58vw)}body.art #startScreen .btn{width:auto;margin-right:calc(min(560px,58vw)/2);transform:translateX(50%)}
+body:has(#startScreen:not(.hidden)) :is(#hud,#darkBox,#rankBox,#odBar,#crosshair,#topLeft){opacity:0!important}
 </style>
 </head>
 <body>
@@ -1469,7 +1472,7 @@ function shoot(){
   weapon.userData.orb.getWorldPosition(m); const aim=c.addScaledVector(d,26).sub(m).normalize(), from=m.clone().addScaledVector(aim,1.4);
   const n=1+game.stat.split, right=new THREE.Vector3(aim.z,0,-aim.x).normalize();
   for (let i=0;i<n;i++) game.bullets.push(new Bullet(from,aim.clone().addScaledVector(right,(i-(n-1)/2)*.05).normalize()));
-  wpn.recoil=1; addShake(.03); muzzleLight.position.copy(m); muzzleLight.intensity=6; Sound.shoot();
+  wpn.recoil=1; addShake(.03); muzzleLight.color.setHex(0x66ffff); muzzleLight.position.copy(m); muzzleLight.intensity=6; Sound.shoot();
   $('crosshair').style.transform='translate(-50%,-50%) scale(1.35)'; setTimeout(()=>{ $('crosshair').style.transform='translate(-50%,-50%) scale(1)'; },70);
   if (game.ammo===0) startReload();
 }
@@ -1709,8 +1712,10 @@ function frame(now){
   if (game.running&&!game.paused){ updatePlayer(dt); updateWeapon(dt); updateDark(dt); if (!game.over) updateWorld(dt); updateStation(dt); if (!game.over) updateHUD(); }
   else if (game.over){ Particles.update(dt); game.shake*=Math.pow(.02,dt); camera.position.set((Math.random()-.5)*game.shake,(Math.random()-.5)*game.shake,0); camera.rotation.x+=(-.5-camera.rotation.x)*Math.min(1,1.4*dt); $('darkVeil').style.opacity=Math.min(.75,(+$('darkVeil').style.opacity||0)+dt*.5); }
   else if (!game.paused){ rig.position.z-=dt*5; game.beltShift+=dt*5; game.lit=1; updateStation(dt); }       // the title screen rides the belt too
+  if (window.ArtTick) window.ArtTick();
   renderer.render(scene,camera);
 }
+if (window.ArtPack) window.ArtPack();      // optional character art, see #artPack
 requestAnimationFrame(frame);
 addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
 updateHUD();

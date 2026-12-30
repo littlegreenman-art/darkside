@@ -26,7 +26,9 @@ belt, so a rest is always rented.
 - **Different problems, not one stream.** Hurdles, eye galleries, blocked belt, blackouts, brutes, rest stops.
 - **On foot:** `W` `A` `S` `D` to walk, `Shift` to run, walk into the belt to launch. Hold `A` or `D` at the
   belt's edge to step off.
-- **The guide.** A small drone by default. `tools/export_robot.py` swaps in a Blender model.
+- **The guide.** A small drone by default. Character art is kept out of this repository for now.
+
+Picking the project back up? Start with [`docs/HANDOFF.md`](docs/HANDOFF.md).
 
 ## The first three versions
 
